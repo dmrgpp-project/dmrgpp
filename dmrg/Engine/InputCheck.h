@@ -302,6 +302,7 @@ public:
 		str += "integer RestartMapStages;\n";
 		str += "vectorIntegers RestartMappingTvs;\n";
 		str += "string gs;\n";
+		str += "string KroneckerDumperOperators;\n";
 
 		return str;
 	}
