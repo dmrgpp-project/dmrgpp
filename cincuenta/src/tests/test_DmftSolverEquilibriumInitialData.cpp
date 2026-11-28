@@ -1,5 +1,6 @@
 #include "CincuentaInputCheck.h"
 #include "DmftSolver.h"
+#include "ImpuritySolverExactDiag.h"
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <cmath>
@@ -62,6 +63,19 @@ TEST_CASE("DmftSolver snapshots equilibrium Matsubara data before real solve",
 	char*              argv[]  = { name, nullptr };
 	char**             argvPtr = argv;
 	PsimagLite::PsiApp app("test_DmftSolverEquilibriumInitialData", &argc, &argvPtr, 1);
+
+	// Exact diagonalization has canonical spectral weight; do not rescale it
+	// using the finite-grid tail estimate (only three Matsubara points here).
+	Dmft::ImpuritySolverExactDiag<ComplexType> edSolver(params, app, io);
+	Dmft::ImpuritySolverBase<ComplexType>&    edBase = edSolver;
+	CHECK_FALSE(edBase.useSpectralSumRule());
+	PsimagLite::Vector<double>::Type bath { 0.5, 0.0 };
+	edSolver.solve(bath, PsimagLite::FreqEnum::MATSUBARA, 0);
+	const auto gimpBefore = edSolver.gimp();
+	edBase.enforceSpectralSumRule();
+	REQUIRE(edSolver.gimp().size() == gimpBefore.size());
+	for (SizeType i = 0; i < gimpBefore.size(); ++i)
+		CHECK(edSolver.gimp()[i] == gimpBefore[i]);
 
 	SolverType solver(params, initResults, app, io);
 	solver.selfConsistencyLoop();

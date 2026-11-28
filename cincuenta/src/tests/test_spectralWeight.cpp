@@ -34,6 +34,35 @@ TEST_CASE("spectralWeight of free propagator equals 1", "[spectralWeight]")
 	CHECK(sw == Catch::Approx(1.0).epsilon(1e-12));
 }
 
+TEST_CASE("spectralWeight finite-grid tail underestimates a two-pole propagator",
+          "[spectralWeight]")
+{
+	using RealType          = double;
+	using ComplexType       = std::complex<RealType>;
+	using SolverBase        = Dmft::ImpuritySolverBase<ComplexType>;
+	using MatsubarasType    = PsimagLite::Matsubaras<RealType>;
+	using VectorComplexType = typename SolverBase::VectorComplexType;
+
+	const RealType beta = 10.0;
+	const RealType pole = 1.0;
+	auto estimate = [&](SizeType N) {
+		MatsubarasType    m(beta, N, 0.0);
+		VectorComplexType g(m.total());
+		for (SizeType i = 0; i < m.total(); ++i) {
+			const ComplexType z(0, m.omega(i));
+			g[i] = z / (z * z - pole * pole);
+		}
+		return SolverBase::spectralWeight(g, m);
+	};
+
+	const RealType coarse = estimate(3);
+	const RealType fine   = estimate(100);
+	CHECK(coarse < 1.0);
+	CHECK(fine < 1.0);
+	CHECK(fine > coarse);
+	CHECK(std::abs(1.0 - fine) < std::abs(1.0 - coarse));
+}
+
 TEST_CASE("spectralWeight scales linearly with prefactor", "[spectralWeight]")
 {
 	using RealType          = double;

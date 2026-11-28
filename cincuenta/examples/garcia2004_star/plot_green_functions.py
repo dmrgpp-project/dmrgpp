@@ -136,7 +136,7 @@ def main() -> int:
             label = f"{'ED' if is_ed else solver.upper()} U={u}" + (" (not converged)" if not conv else "")
             out.append(f'<line x1="{xx}" y1="{yy-5}" x2="{xx+34}" y2="{yy-5}" stroke="{color}" stroke-width="3"{dash}/><text x="{xx+42}" y="{yy}" font-size="14">{html.escape(label)}</text>')
         if has_ed:
-            out.append('<text x="640" y="615" text-anchor="middle" font-size="13" fill="#a33">ED normalization caveat: Matsubara data are tail-rescaled; real-axis data are unscaled solver output.</text>')
+            out.append('<text x="640" y="615" text-anchor="middle" font-size="13" fill="#a33">ED provenance: current runs leave Matsubara data unscaled; historical input data may use prior tail normalization.</text>')
         out.append('</svg>')
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text("\n".join(out)+"\n")

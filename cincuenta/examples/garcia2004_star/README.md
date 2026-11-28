@@ -133,10 +133,10 @@ cincuenta/examples/garcia2004_star/run_case.sh nb7_u3p5_ed
 
 These matched comparisons retain iteration cap 8, `FicticiousBeta=64`, and
 `Matsubaras=32` (as well as the DMRG-specific input keys) for direct provenance.
-ED applies Matsubara frequency-tail normalization, while DMRG opts out. With
-this short frequency grid, the tail estimate need not be asymptotic. Check the
-`SpectralWeight` and `NormalizationFactor` diagnostics before interpreting
-ED/DMRG differences quantitatively; real-axis ED output is not tail-rescaled.
+Both ED and DMRG leave the computed Green function unscaled by the finite-grid
+Matsubara tail estimate. In particular, the corrected raw canonical ED weight
+must not be globally rescaled using that estimate. Real-axis ED output is also
+not tail-rescaled.
 
 ## Slurm batch submission
 
