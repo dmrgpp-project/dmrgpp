@@ -18,12 +18,6 @@ target_link_libraries(test_NeqRealTimeGf PRIVATE Catch2::Catch2WithMain psimagli
 target_include_directories(test_NeqRealTimeGf PRIVATE ${CMAKE_SOURCE_DIR}/cincuenta/src)
 catch_discover_tests(test_NeqRealTimeGf)
 
-add_executable(test_spectralWeight test_spectralWeight.cpp)
-target_link_libraries(test_spectralWeight PRIVATE Catch2::Catch2WithMain psimaglite dmrgpp_utils)
-target_include_directories(test_spectralWeight PRIVATE ${CMAKE_SOURCE_DIR}/cincuenta/src
-                                                       ${CMAKE_SOURCE_DIR}/dmrg/Engine)
-catch_discover_tests(test_spectralWeight)
-
 add_executable(test_ImpuritySolverNeqGBEK test_ImpuritySolverNeqGBEK.cpp)
 target_link_libraries(test_ImpuritySolverNeqGBEK PRIVATE Catch2::Catch2WithMain dmrgpp_utils lanczos_globals
                                                          dmrg_runner kronutil)

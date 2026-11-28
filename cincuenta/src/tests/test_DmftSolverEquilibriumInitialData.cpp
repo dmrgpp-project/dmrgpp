@@ -64,19 +64,7 @@ TEST_CASE("DmftSolver snapshots equilibrium Matsubara data before real solve",
 	char**             argvPtr = argv;
 	PsimagLite::PsiApp app("test_DmftSolverEquilibriumInitialData", &argc, &argvPtr, 1);
 
-	// Exact diagonalization has canonical spectral weight; do not rescale it
-	// using the finite-grid tail estimate (only three Matsubara points here).
 	Dmft::ImpuritySolverExactDiag<ComplexType> edSolver(params, app, io);
-	Dmft::ImpuritySolverBase<ComplexType>&    edBase = edSolver;
-	CHECK_FALSE(edBase.useSpectralSumRule());
-	PsimagLite::Vector<double>::Type bath { 0.5, 0.0 };
-	edSolver.solve(bath, PsimagLite::FreqEnum::MATSUBARA, 0);
-	const auto gimpBefore = edSolver.gimp();
-	edBase.enforceSpectralSumRule();
-	REQUIRE(edSolver.gimp().size() == gimpBefore.size());
-	for (SizeType i = 0; i < gimpBefore.size(); ++i)
-		CHECK(edSolver.gimp()[i] == gimpBefore[i]);
-
 	SolverType solver(params, initResults, app, io);
 	solver.selfConsistencyLoop();
 	const auto& handoff = solver.equilibriumInitialData();
@@ -89,6 +77,17 @@ TEST_CASE("DmftSolver snapshots equilibrium Matsubara data before real solve",
 
 	for (SizeType i = 0; i < handoff.bathParameters.size(); ++i)
 		CHECK(handoff.bathParameters[i] == Catch::Approx(solver.bathResult()[i]));
+
+	// The equilibrium snapshot is the raw ED result from the exact bath handed
+	// off to the real-frequency solve.
+	edSolver.solve(handoff.bathParameters, PsimagLite::FreqEnum::MATSUBARA, 0);
+	REQUIRE(handoff.gimpMatsubara.size() == edSolver.gimp().size());
+	for (SizeType i = 0; i < handoff.gimpMatsubara.size(); ++i) {
+		CHECK(std::real(handoff.gimpMatsubara[i])
+		      == Catch::Approx(std::real(edSolver.gimp()[i])).margin(1e-8));
+		CHECK(std::imag(handoff.gimpMatsubara[i])
+		      == Catch::Approx(std::imag(edSolver.gimp()[i])).margin(1e-8));
+	}
 
 	for (SizeType i = 0; i < handoff.matsubaraFrequencies.size(); ++i) {
 		const double      expected = (i < params.nMatsubaras)

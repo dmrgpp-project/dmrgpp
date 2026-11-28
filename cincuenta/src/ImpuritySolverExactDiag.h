@@ -118,16 +118,6 @@ public:
 
 	PsimagLite::FreqEnum freqEnum() const override { return freq_enum_; }
 
-	void scaleGimp(RealType factor) override
-	{
-		for (SizeType i = 0; i < gimp_.size(); ++i)
-			gimp_[i] *= factor;
-	}
-
-	// The corrected raw canonical weight must not be globally scaled by a
-	// finite-Matsubara-grid tail estimate.
-	bool useSpectralSumRule() const override { return false; }
-
 private:
 
 	void computeGreenFunction(const CollectionContFractionType& cf_collection)
@@ -145,17 +135,8 @@ private:
 
 		assert(total > 0);
 		gimp_.resize(total);
-		ComplexOrRealType sum = 0.;
-		for (SizeType i = 0; i < total; ++i) {
+		for (SizeType i = 0; i < total; ++i)
 			gimp_[i] = results[i].second;
-			sum += gimp_[i];
-		}
-
-		/*
-		RealType factor = -std::real(M_PI / sum);
-		for (SizeType i = 0; i < gimp_.size(); ++i)
-		        gimp_[i] *= factor;
-		*/
 	}
 
 	const ParamsDmftSolverType&     params_;
