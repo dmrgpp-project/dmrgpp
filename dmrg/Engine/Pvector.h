@@ -115,6 +115,10 @@ public:
 	// in which case we expect TimeEvolve{...}*|Px>
 	static void checkSyntaxOfValue(PsimagLite::String rhs)
 	{
+		if (isBarePvectorName(rhs))
+			err("Invalid P-vector definition \"" + rhs + "\"; use \"|" + rhs
+			    + ">\" to reference " + rhs + ".\n");
+
 		if (!isTimeEvolution(rhs))
 			return;
 
@@ -132,6 +136,19 @@ public:
 	}
 
 private:
+
+	static bool isBarePvectorName(const PsimagLite::String& rhs)
+	{
+		if (rhs.length() < 2 || rhs[0] != 'P')
+			return false;
+
+		for (SizeType i = 1; i < rhs.length(); ++i) {
+			if (!isAdigit(rhs[i]))
+				return false;
+		}
+
+		return true;
+	}
 
 	static RealType findWeightAndStripIt(PsimagLite::String str)
 	{

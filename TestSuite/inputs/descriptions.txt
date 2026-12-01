@@ -167,6 +167,9 @@ Page* where more or less this feature is used: 2230
 210) RecoverySave interruption and automatic restart test
 211) Starting point for run 212
 212) Like 210 but restarts from 211; tests interaction of RecoverySave/recoveryenableread with restart/RestartFilename
+220) Ground-state producer for the TargetingExpression RecoverySave test 221
+221) TargetingExpression TimeEvolve restart from 220; writes RecoverySave checkpoints
+222) Restarts TargetingExpression TimeEvolve from checkpoint 2 written by 221
 #211 to 249 reserved for RecoverySave
 250) MultiTargeting
 320) Fe-based Superconductors model on a chain

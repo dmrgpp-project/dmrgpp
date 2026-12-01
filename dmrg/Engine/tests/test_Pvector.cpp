@@ -3,6 +3,7 @@
 #include "Pvector.h"
 #include <catch2/catch_template_test_macros.hpp>
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/matchers/catch_matchers_exception.hpp>
 #include <complex>
 #include <limits>
 
@@ -17,6 +18,15 @@ TEMPLATE_TEST_CASE("Pvector stores physical time", "[Pvector]", double, std::com
 	CHECK(constPvector.weight() == 1.0);
 	CHECK(constPvector.lastName() == "|P0>");
 	CHECK_FALSE(constPvector.isDone());
+}
+
+TEMPLATE_TEST_CASE("Pvector diagnoses a bare P-vector reference",
+                   "[Pvector]",
+                   double,
+                   std::complex<double>)
+{
+	CHECK_THROWS_WITH(Dmrg::Pvector<TestType>::checkSyntaxOfValue("P1"),
+	                  "Invalid P-vector definition \"P1\"; use \"|P1>\" to reference P1.\n");
 }
 
 TEMPLATE_TEST_CASE("Pvector sums retain equal physical time",

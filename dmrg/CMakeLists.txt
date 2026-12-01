@@ -314,6 +314,14 @@ add_test(NAME input170 COMMAND ./dmrg -f ${PATH_TO_INPUTS}/input170.ain) # energ
 add_lowest_eigenvalue_check_test(output170 input170 -4.75877 runForinput170.cout)
 add_test(NAME input172 COMMAND ./dmrg -f ${PATH_TO_INPUTS}/input172.ain) # energy -7.0
 add_lowest_eigenvalue_check_test(output172 input172 -7.0 runForinput172.cout)
+set(_input220_222_workdir ${CMAKE_CURRENT_BINARY_DIR}/input220_222)
+file(MAKE_DIRECTORY ${_input220_222_workdir})
+add_test(NAME input220 COMMAND $<TARGET_FILE:dmrg> -f ${PATH_TO_INPUTS}/input220.ain)
+set_tests_properties(input220 PROPERTIES WORKING_DIRECTORY ${_input220_222_workdir} RUN_SERIAL TRUE)
+add_test(NAME input221 COMMAND $<TARGET_FILE:dmrg> -f ${PATH_TO_INPUTS}/input221.ain)
+set_tests_properties(input221 PROPERTIES DEPENDS input220 WORKING_DIRECTORY ${_input220_222_workdir} RUN_SERIAL TRUE)
+add_test(NAME input222 COMMAND $<TARGET_FILE:dmrg> -f ${PATH_TO_INPUTS}/input222.ain)
+set_tests_properties(input222 PROPERTIES DEPENDS input221 WORKING_DIRECTORY ${_input220_222_workdir} RUN_SERIAL TRUE)
 add_test(NAME input250 COMMAND ./dmrg -f ${PATH_TO_INPUTS}/input250.ain) # energy -4.39454
 add_lowest_eigenvalue_check_test(output250 input250 -4.39454 runForinput250.cout)
 add_test(NAME input320 COMMAND ./dmrg -f ${PATH_TO_INPUTS}/input320.ain) # energy -18.8982
