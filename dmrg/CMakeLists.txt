@@ -320,8 +320,17 @@ add_test(NAME input220 COMMAND $<TARGET_FILE:dmrg> -f ${PATH_TO_INPUTS}/input220
 set_tests_properties(input220 PROPERTIES WORKING_DIRECTORY ${_input220_222_workdir} RUN_SERIAL TRUE)
 add_test(NAME input221 COMMAND $<TARGET_FILE:dmrg> -f ${PATH_TO_INPUTS}/input221.ain)
 set_tests_properties(input221 PROPERTIES DEPENDS input220 WORKING_DIRECTORY ${_input220_222_workdir} RUN_SERIAL TRUE)
+add_test(
+  NAME recovery_save_less_disk_layout
+  COMMAND
+    ${CMAKE_COMMAND} -DRECOVERY_FILE=${_input220_222_workdir}/Recovery2data221.hd5
+    -DH5DUMP_EXECUTABLE=${H5DUMP_EXECUTABLE} -P
+    ${CMAKE_CURRENT_SOURCE_DIR}/../TestSuite/checkRecoverySaveLessDisk.cmake)
+set_tests_properties(recovery_save_less_disk_layout PROPERTIES DEPENDS input221 WORKING_DIRECTORY
+                                                               ${_input220_222_workdir} RUN_SERIAL TRUE)
 add_test(NAME input222 COMMAND $<TARGET_FILE:dmrg> -f ${PATH_TO_INPUTS}/input222.ain)
-set_tests_properties(input222 PROPERTIES DEPENDS input221 WORKING_DIRECTORY ${_input220_222_workdir} RUN_SERIAL TRUE)
+set_tests_properties(input222 PROPERTIES DEPENDS recovery_save_less_disk_layout WORKING_DIRECTORY
+                                         ${_input220_222_workdir} RUN_SERIAL TRUE)
 add_test(NAME input250 COMMAND ./dmrg -f ${PATH_TO_INPUTS}/input250.ain) # energy -4.39454
 add_lowest_eigenvalue_check_test(output250 input250 -4.39454 runForinput250.cout)
 add_test(NAME input320 COMMAND ./dmrg -f ${PATH_TO_INPUTS}/input320.ain) # energy -18.8982

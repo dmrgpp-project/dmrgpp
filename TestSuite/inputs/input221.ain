@@ -32,4 +32,4 @@ Version         = "Pierls";
 OutputFile      = "data221";
 RestartFilename = "data220";
 GsWeight        = 0.2;
-string RecoverySave="%l%%1,@keep,@M=200";
+string RecoverySave="%l%%1,@keep,@M=200,@lessDisk";

@@ -200,3 +200,29 @@ TEST_CASE("TimeSerializer rejects P-vector-time count mismatch before writing", 
 
 	CHECK_THROWS(TimeSerializerType(4, 1.25, 2, aoe, "Expression", values));
 }
+
+TEST_CASE("TimeSerializer writes a requested P-vector prefix", "[TimeSerializer]")
+{
+	TemporaryFile             temporaryFile;
+	TestAoe                   aoe;
+	const std::vector<double> pvectorTimes({ 0.0, 0.625, 0.7 });
+
+	{
+		PsimagLite::IoSelector::Out io(temporaryFile.path().string(),
+		                               PsimagLite::IoSelector::ACC_TRUNC);
+		io.createGroup("FinalPsi");
+		TimeSerializerType serializer(4, 1.25, 2, aoe, "Expression", pvectorTimes, 2);
+		serializer.write(io, "FinalPsi");
+		io.close();
+	}
+
+	PsimagLite::IoSelector::In io(temporaryFile.path().string());
+	TimeSerializerType         serializer(io, "FinalPsi");
+
+	REQUIRE(serializer.numberOfVectors() == 2);
+	REQUIRE(serializer.pvectorTimes().size() == 2);
+	for (SizeType i = 0; i < 2; ++i) {
+		CHECK(serializer.vector(i).value() == aoe.targetVectors(i).value());
+		CHECK(serializer.pvectorTime(i) == pvectorTimes[i]);
+	}
+}

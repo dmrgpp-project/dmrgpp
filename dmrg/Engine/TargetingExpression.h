@@ -255,6 +255,16 @@ public:
 		this->common().writeNGSTs(io, prefix, block, "Expression", pvectorTimes);
 	}
 
+	void writeRecovery(const typename PsimagLite::Vector<SizeType>::Type& block,
+	                   PsimagLite::IoSelector::Out&                       io,
+	                   PsimagLite::String                                 prefix) const override
+	{
+		this->common().write(io, block, prefix);
+		const VectorRealType pvectorTimes = pvectors_.times(this->common().aoe().tvs());
+		this->common().writeNGSTs(
+		    io, prefix, block, "Expression", pvectorTimes, pvectors_.origPvectors());
+	}
+
 	bool hasTimeEvolution(const PsimagLite::GetBraOrKet& ket) const
 	{
 		return (ket.isPvector()) ? pvectors_.hasTimeEvolution(ket.pIndex()) : false;

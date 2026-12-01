@@ -132,6 +132,23 @@ public:
 		hasPvectorTimes_ = true;
 	}
 
+	template <typename SomeAoeType>
+	TimeSerializer(SizeType              currentTimeStep,
+	               RealType              currentTime,
+	               SizeType              site,
+	               const SomeAoeType&    aoe,
+	               PsimagLite::String    name,
+	               const VectorRealType& pvectorTimes,
+	               SizeType              targetVectorsToWrite)
+	    : TimeSerializer(currentTimeStep, currentTime, site, aoe, name, pvectorTimes)
+	{
+		if (targetVectorsToWrite > targetVectors_.size())
+			err("TimeSerializer: Requested target-vector count is too large\n");
+
+		targetVectors_.resize(targetVectorsToWrite);
+		pvectorTimes_.resize(targetVectorsToWrite);
+	}
+
 	TimeSerializer(typename PsimagLite::IoSelector::In& io, PsimagLite::String prefix)
 	    : hasPvectorTimes_(false)
 	    , owner_(true)

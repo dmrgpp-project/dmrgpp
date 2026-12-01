@@ -105,10 +105,12 @@ template <typename CheckpointType, typename TargetingType> class Recovery {
 		OptionSpec()
 		    : keepFiles(false)
 		    , maxFiles(10)
+		    , lessDisk(false)
 		{ }
 
 		bool     keepFiles;
 		SizeType maxFiles;
+		bool     lessDisk;
 	};
 
 	struct OpaqueRestart {
@@ -138,20 +140,26 @@ public:
 
 	public:
 
-		SpecOptions(bool& keepFiles, SizeType& maxFiles)
+		SpecOptions(bool& keepFiles, SizeType& maxFiles, bool& lessDisk)
 		    : keepFiles_(keepFiles)
 		    , maxFiles_(maxFiles)
+		    , lessDisk_(lessDisk)
 		{ }
 
 		void operator()(PsimagLite::String str2)
 		{
-			if (str2.length() < 2)
+			if (str2.length() < 2 || str2[0] != '@')
 				return;
 
 			PsimagLite::String str = str2.substr(1, str2.length() - 1);
 
 			if (str == "keep") {
 				keepFiles_ = true;
+				return;
+			}
+
+			if (str == "lessDisk") {
+				lessDisk_ = true;
 				return;
 			}
 
@@ -170,6 +178,7 @@ public:
 
 		bool&     keepFiles_;
 		SizeType& maxFiles_;
+		bool&     lessDisk_;
 	};
 
 	Recovery(const VectorBlockType&        siteIndices,
@@ -254,19 +263,23 @@ public:
 
 		typename IoType::Out ioOut(savedName, IoType::ACC_TRUNC);
 
-		PsimagLite::PsiBase64::Encode base64encode(inputBlob);
-		ioOut.write(base64encode, "InputBase64Encoded");
-
 		writeEnergies(ioOut, ioOutCurrent.filename());
 
-		writeRecovery(ioOut, loopIndex, stepCurrent);
-
-		checkpoint_.parameters().write("PARAMETERS", ioOut.serializer());
+		if (optionSpec_.lessDisk) {
+			ioOut.createGroup("PARAMETERS");
+			ioOut.write(checkpoint_.parameters().opOnSiteThreshold,
+			            "PARAMETERS/opOnSiteThreshold");
+		} else {
+			PsimagLite::PsiBase64::Encode base64encode(inputBlob);
+			ioOut.write(base64encode, "InputBase64Encoded");
+			writeRecovery(ioOut, loopIndex, stepCurrent);
+			checkpoint_.parameters().write("PARAMETERS", ioOut.serializer());
+		}
 
 		// taken from end of finiteDmrgLoops
 		checkpoint_.write(pS_, pE_, ioOut);
 		ioOut.createGroup("FinalPsi");
-		psi.write(siteIndices_[stepCurrent], ioOut, "FinalPsi");
+		psi.writeRecovery(siteIndices_[stepCurrent], ioOut, "FinalPsi");
 		ioOut.write(lastSign, "LastLoopSign");
 		ioOut.write(PsimagLite::IsComplexNumber<ComplexOrRealType>::True, "IsComplex");
 		// wft dtor
@@ -277,9 +290,11 @@ public:
 		// checkpoint stacks
 		checkpoint_.checkpointStacks(savedName);
 
-		typename IoType::Out ioOutComplete(savedName, IoType::ACC_RDW);
-		ioOutComplete.write(SizeType(1), "Recovery/complete");
-		ioOutComplete.close();
+		if (!optionSpec_.lessDisk) {
+			typename IoType::Out ioOutComplete(savedName, IoType::ACC_RDW);
+			ioOutComplete.write(SizeType(1), "Recovery/complete");
+			ioOutComplete.close();
+		}
 
 		++generation_;
 
@@ -302,13 +317,18 @@ private:
 	  M=n, where n is the maximum number of recovery files that will be saved, before
 	  the oldest file is overwritten. Defaults to 10.
 
+	  lessDisk, which writes an explicit-restart-only checkpoint. Such a file can be
+	  used later with RestartFilename, but cannot be selected automatically after a
+	  crash and cannot be combined with recoveryEnableRead.
+
 	  Any predicate awesome that can use the loop variable %l
 	 */
 	void procOptions()
 	{
 		PsimagLite::String str = checkpoint_.parameters().recoverySave;
 
-		SpecOptions lambda(optionSpec_.keepFiles, optionSpec_.maxFiles);
+		SpecOptions lambda(
+		    optionSpec_.keepFiles, optionSpec_.maxFiles, optionSpec_.lessDisk);
 		predicateAwesome_
 		    = new PsimagLite::PredicateAwesome<SpecOptions>(str, ",", "&", &lambda);
 	}
@@ -433,7 +453,7 @@ public:
 			return;
 
 		if (!options.isSet("minimizeDisk"))
-			return;
+			return checkLessDisk(recoverySave, options);
 
 		err("minimizeDisk cannot be used with RecoverySave\n");
 	}
@@ -490,6 +510,30 @@ public:
 	}
 
 private:
+
+	static void checkLessDisk(PsimagLite::String                          recoverySave,
+	                          const typename ParametersType::OptionsType& options)
+	{
+		if (!options.isSet("recoveryEnableRead") || !hasLessDisk(recoverySave))
+			return;
+
+		err("RecoverySave @lessDisk cannot be used with recoveryEnableRead\n");
+	}
+
+	static bool hasLessDisk(PsimagLite::String recoverySave)
+	{
+		SizeType begin = 0;
+		while (begin < recoverySave.length()) {
+			SizeType end = recoverySave.find(',', begin);
+			if (end == PsimagLite::String::npos)
+				end = recoverySave.length();
+			if (recoverySave.substr(begin, end - begin) == "@lessDisk")
+				return true;
+			begin = end + 1;
+		}
+
+		return false;
+	}
 
 	struct RecoveryCandidate {
 
