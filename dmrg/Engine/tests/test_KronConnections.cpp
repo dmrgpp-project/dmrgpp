@@ -76,10 +76,8 @@ struct FakeInitKron {
 
 struct FakeKronLogger {
 
-	void vector(const VectorType&) { }
-	void one(SizeType) { }
-	void two(SizeType) { }
-	void three(SizeType, SizeType, SizeType, bool) { }
+	void logVector(const VectorType&) { }
+	void logHamiltonian(SizeType, SizeType, SizeType, bool) { }
 	void sync() { }
 };
 
