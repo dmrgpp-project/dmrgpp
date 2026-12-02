@@ -89,6 +89,7 @@ DISCLOSED WOULD NOT INFRINGE PRIVATELY OWNED RIGHTS.
 #include <PsimagLite/Vector.h>
 #include <dirent.h>
 #include <fstream>
+#include <sys/stat.h>
 #include <sys/types.h>
 
 namespace Dmrg {
@@ -104,10 +105,12 @@ template <typename CheckpointType, typename TargetingType> class Recovery {
 		OptionSpec()
 		    : keepFiles(false)
 		    , maxFiles(10)
+		    , lessDisk(false)
 		{ }
 
 		bool     keepFiles;
 		SizeType maxFiles;
+		bool     lessDisk;
 	};
 
 	struct OpaqueRestart {
@@ -137,20 +140,26 @@ public:
 
 	public:
 
-		SpecOptions(bool& keepFiles, SizeType& maxFiles)
+		SpecOptions(bool& keepFiles, SizeType& maxFiles, bool& lessDisk)
 		    : keepFiles_(keepFiles)
 		    , maxFiles_(maxFiles)
+		    , lessDisk_(lessDisk)
 		{ }
 
 		void operator()(PsimagLite::String str2)
 		{
-			if (str2.length() < 2)
+			if (str2.length() < 2 || str2[0] != '@')
 				return;
 
 			PsimagLite::String str = str2.substr(1, str2.length() - 1);
 
 			if (str == "keep") {
 				keepFiles_ = true;
+				return;
+			}
+
+			if (str == "lessDisk") {
+				lessDisk_ = true;
 				return;
 			}
 
@@ -169,6 +178,7 @@ public:
 
 		bool&     keepFiles_;
 		SizeType& maxFiles_;
+		bool&     lessDisk_;
 	};
 
 	Recovery(const VectorBlockType&        siteIndices,
@@ -184,6 +194,11 @@ public:
 	    , pS_(pS)
 	    , pE_(pE)
 	    , counter_(0)
+	    , generation_(0)
+	    , originOutput_(checkpoint.parameters().filename)
+	    , originRestart_(checkpoint.parameters().options.isSet("restart")
+	                         ? checkpoint.parameters().checkpoint.filename()
+	                         : "")
 	{
 		procOptions();
 
@@ -200,6 +215,8 @@ public:
 		                                   checkpoint_.parameters().checkpoint.filename());
 		if (parts.size() == 3)
 			counter_ = 1 + atoi(parts[1].c_str());
+		if (counter_ >= optionSpec_.maxFiles)
+			counter_ = 0;
 	}
 
 	~Recovery()
@@ -246,19 +263,23 @@ public:
 
 		typename IoType::Out ioOut(savedName, IoType::ACC_TRUNC);
 
-		PsimagLite::PsiBase64::Encode base64encode(inputBlob);
-		ioOut.write(base64encode, "InputBase64Encoded");
-
 		writeEnergies(ioOut, ioOutCurrent.filename());
 
-		writeRecovery(ioOut, loopIndex, stepCurrent);
-
-		checkpoint_.parameters().write("PARAMETERS", ioOut.serializer());
+		if (optionSpec_.lessDisk) {
+			ioOut.createGroup("PARAMETERS");
+			ioOut.write(checkpoint_.parameters().opOnSiteThreshold,
+			            "PARAMETERS/opOnSiteThreshold");
+		} else {
+			PsimagLite::PsiBase64::Encode base64encode(inputBlob);
+			ioOut.write(base64encode, "InputBase64Encoded");
+			writeRecovery(ioOut, loopIndex, stepCurrent);
+			checkpoint_.parameters().write("PARAMETERS", ioOut.serializer());
+		}
 
 		// taken from end of finiteDmrgLoops
 		checkpoint_.write(pS_, pE_, ioOut);
 		ioOut.createGroup("FinalPsi");
-		psi.write(siteIndices_[stepCurrent], ioOut, "FinalPsi");
+		psi.writeRecovery(siteIndices_[stepCurrent], ioOut, "FinalPsi");
 		ioOut.write(lastSign, "LastLoopSign");
 		ioOut.write(PsimagLite::IsComplexNumber<ComplexOrRealType>::True, "IsComplex");
 		// wft dtor
@@ -268,6 +289,14 @@ public:
 
 		// checkpoint stacks
 		checkpoint_.checkpointStacks(savedName);
+
+		if (!optionSpec_.lessDisk) {
+			typename IoType::Out ioOutComplete(savedName, IoType::ACC_RDW);
+			ioOutComplete.write(SizeType(1), "Recovery/complete");
+			ioOutComplete.close();
+		}
+
+		++generation_;
 
 		if (counter_ >= optionSpec_.maxFiles)
 			counter_ = 0;
@@ -288,13 +317,18 @@ private:
 	  M=n, where n is the maximum number of recovery files that will be saved, before
 	  the oldest file is overwritten. Defaults to 10.
 
+	  lessDisk, which writes an explicit-restart-only checkpoint. Such a file can be
+	  used later with RestartFilename, but cannot be selected automatically after a
+	  crash and cannot be combined with recoveryEnableRead.
+
 	  Any predicate awesome that can use the loop variable %l
 	 */
 	void procOptions()
 	{
 		PsimagLite::String str = checkpoint_.parameters().recoverySave;
 
-		SpecOptions lambda(optionSpec_.keepFiles, optionSpec_.maxFiles);
+		SpecOptions lambda(
+		    optionSpec_.keepFiles, optionSpec_.maxFiles, optionSpec_.lessDisk);
 		predicateAwesome_
 		    = new PsimagLite::PredicateAwesome<SpecOptions>(str, ",", "&", &lambda);
 	}
@@ -320,6 +354,9 @@ private:
 
 		ioOut.write(loopIndex, "Recovery/loopIndex");
 		ioOut.write(stepCurrent, "Recovery/stepCurrent");
+		ioOut.write(generation_, "Recovery/generation");
+		ioOut.write(originOutput_, "Recovery/originOutput");
+		ioOut.write(originRestart_, "Recovery/originRestart");
 	}
 
 	void readRecovery()
@@ -328,6 +365,20 @@ private:
 
 		ioIn2.read(opaqueRestart_.loopIndex, "Recovery/loopIndex");
 		ioIn2.read(opaqueRestart_.stepCurrent, "Recovery/stepCurrent");
+		try {
+			ioIn2.read(generation_, "Recovery/generation");
+			++generation_;
+		} catch (...) {
+			generation_ = 0;
+		}
+
+		try {
+			ioIn2.read(originOutput_, "Recovery/originOutput");
+			ioIn2.read(originRestart_, "Recovery/originRestart");
+		} catch (...) {
+			originOutput_  = checkpoint_.parameters().filename;
+			originRestart_ = "";
+		}
 		ioIn2.close();
 	}
 
@@ -384,6 +435,9 @@ private:
 	const BasisWithOperatorsType&              pS_;
 	const BasisWithOperatorsType&              pE_;
 	mutable SizeType                           counter_;
+	mutable SizeType                           generation_;
+	mutable PsimagLite::String                 originOutput_;
+	mutable PsimagLite::String                 originRestart_;
 }; // class Recovery
 
 template <typename ParametersType> class Recovery<ParametersType, int> {
@@ -399,7 +453,7 @@ public:
 			return;
 
 		if (!options.isSet("minimizeDisk"))
-			return;
+			return checkLessDisk(recoverySave, options);
 
 		err("minimizeDisk cannot be used with RecoverySave\n");
 	}
@@ -409,18 +463,23 @@ public:
 	{
 		if (!params.options.isSet("recoveryEnableRead"))
 			return;
-
 		// params.filename must have been corrected already if necessary
-		PsimagLite::String recoveryFile = getRecoveryFile(params.filename);
-		if (recoveryFile == "")
+		const bool               hasExplicitRestart = params.options.isSet("restart");
+		const PsimagLite::String originRestart
+		    = (hasExplicitRestart) ? params.checkpoint.filename() : "";
+		RecoveryCandidate recovery
+		    = getRecoveryFile(params.filename, hasExplicitRestart, originRestart);
+		if (recovery.filename == "")
 			return;
 
 		// *  add the line RestartFilename= pointing to the data file of the
 		// run to be restarted.
-		params.checkpoint.setFilename(recoveryFile);
-		// params.checkRestart(params.filename, recoveryFile, params.options, "INTERNAL=");
+		params.checkpoint.setFilename(recovery.filename);
+		// params.checkRestart(params.filename, recovery.filename, params.options,
+		// "INTERNAL=");
 
-		params.autoRestart = true;
+		params.autoRestart          = true;
+		params.autoRestartCompleted = (recovery.loopIndex >= params.finiteLoop.size());
 	}
 
 	static void makeThreeParts(std::vector<PsimagLite::String>& parts,
@@ -434,8 +493,10 @@ public:
 
 		PsimagLite::String buffer("");
 		for (SizeType i = len; i < filename.length(); ++i) {
-			if (isAdigit(filename[i]))
+			if (isAdigit(filename[i])) {
 				buffer += filename[i];
+				continue;
+			}
 			break;
 		}
 
@@ -449,6 +510,50 @@ public:
 	}
 
 private:
+
+	static void checkLessDisk(PsimagLite::String                          recoverySave,
+	                          const typename ParametersType::OptionsType& options)
+	{
+		if (!options.isSet("recoveryEnableRead") || !hasLessDisk(recoverySave))
+			return;
+
+		err("RecoverySave @lessDisk cannot be used with recoveryEnableRead\n");
+	}
+
+	static bool hasLessDisk(PsimagLite::String recoverySave)
+	{
+		SizeType begin = 0;
+		while (begin < recoverySave.length()) {
+			SizeType end = recoverySave.find(',', begin);
+			if (end == PsimagLite::String::npos)
+				end = recoverySave.length();
+			if (recoverySave.substr(begin, end - begin) == "@lessDisk")
+				return true;
+			begin = end + 1;
+		}
+
+		return false;
+	}
+
+	struct RecoveryCandidate {
+
+		RecoveryCandidate()
+		    : generation(0)
+		    , loopIndex(0)
+		    , generated(false)
+		    , hasOrigin(false)
+		    , mtime(0)
+		{ }
+
+		PsimagLite::String filename;
+		SizeType           generation;
+		SizeType           loopIndex;
+		bool               generated;
+		bool               hasOrigin;
+		PsimagLite::String originOutput;
+		PsimagLite::String originRestart;
+		time_t             mtime;
+	};
 
 	static bool isAdigit(char c) { return (c > 47 && c < 58); }
 
@@ -470,38 +575,95 @@ private:
 		perror("");
 	}
 
-	static PsimagLite::String getRecoveryFile(PsimagLite::String filename)
+	static RecoveryCandidate getRecoveryFile(PsimagLite::String filename,
+	                                         bool               hasExplicitRestart,
+	                                         PsimagLite::String originRestart)
 	{
 		const PsimagLite::String        prefix = recoveryFilePrefix();
 		std::vector<PsimagLite::String> files;
 		listFilesInDirectory(files, ".");
 
-		if (files.size() == 0)
-			return "";
-
-		PsimagLite::String saved("");
-		SizeType           max = 0;
+		RecoveryCandidate generated;
+		RecoveryCandidate legacy;
 
 		for (SizeType i = 0; i < files.size(); ++i) {
 			std::vector<PsimagLite::String> parts;
 			makeThreeParts(parts, files[i]);
 			if (parts.size() != 3 || parts[0] != prefix || parts[2] != filename)
 				continue;
-			SizeType counter = atoi(parts[1].c_str());
-			if (counter >= max && isValidFile(files[i])) {
-				max   = counter;
-				saved = files[i];
+
+			RecoveryCandidate candidate;
+			if (!probeRecoveryFile(candidate, files[i]))
+				continue;
+			if (hasExplicitRestart
+			    && (!candidate.hasOrigin || candidate.originOutput != filename
+			        || candidate.originRestart != originRestart))
+				continue;
+
+			if (candidate.generated) {
+				if (generated.filename == ""
+				    || candidate.generation > generated.generation
+				    || (candidate.generation == generated.generation
+				        && candidate.filename > generated.filename)) {
+					generated = candidate;
+				}
+				continue;
+			}
+
+			if (legacy.filename == "" || candidate.mtime > legacy.mtime
+			    || (candidate.mtime == legacy.mtime
+			        && candidate.filename > legacy.filename)) {
+				legacy = candidate;
 			}
 		}
 
-		return saved;
+		return (generated.filename == "") ? legacy : generated;
 	}
 
-	static bool isValidFile(PsimagLite::String file)
+	static bool probeRecoveryFile(RecoveryCandidate& candidate, PsimagLite::String file)
 	{
 		try {
 			PsimagLite::IoNg::In ioIn(file);
+			SizeType             stepCurrent = 0;
+			ioIn.read(candidate.loopIndex, "Recovery/loopIndex");
+			ioIn.read(stepCurrent, "Recovery/stepCurrent");
+
+			try {
+				ioIn.read(candidate.generation, "Recovery/generation");
+			} catch (...) {
+				struct stat fileStat;
+				if (stat(file.c_str(), &fileStat) != 0) {
+					ioIn.close();
+					return false;
+				}
+				candidate.mtime = fileStat.st_mtime;
+				ioIn.close();
+				candidate.filename = file;
+				return true;
+			}
+
+			SizeType complete = 0;
+			try {
+				ioIn.read(complete, "Recovery/complete");
+			} catch (...) {
+				ioIn.close();
+				return false;
+			}
+			if (!complete) {
+				ioIn.close();
+				return false;
+			}
+			candidate.generated = true;
+			try {
+				ioIn.read(candidate.originOutput, "Recovery/originOutput");
+				ioIn.read(candidate.originRestart, "Recovery/originRestart");
+				candidate.hasOrigin = true;
+			} catch (...) {
+				candidate.hasOrigin = false;
+			}
+
 			ioIn.close();
+			candidate.filename = file;
 			return true;
 		} catch (...) { }
 

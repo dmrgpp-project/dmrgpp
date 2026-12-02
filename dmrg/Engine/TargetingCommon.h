@@ -272,6 +272,24 @@ public:
 		ts.write(io, prefix);
 	}
 
+	void writeNGSTs(PsimagLite::IoSelector::Out& io,
+	                PsimagLite::String           prefix,
+	                const VectorSizeType&        block,
+	                PsimagLite::String           name,
+	                const VectorRealType&        pvectorTimes,
+	                SizeType                     targetVectorsToWrite) const
+	{
+		SizeType           site = block[0];
+		TimeSerializerType ts(currentTimeStep(),
+		                      time(),
+		                      site,
+		                      aoe_,
+		                      name,
+		                      pvectorTimes,
+		                      targetVectorsToWrite);
+		ts.write(io, prefix);
+	}
+
 	void read(IoInputType& io, PsimagLite::String prefix)
 	{
 		const PsimagLite::String label

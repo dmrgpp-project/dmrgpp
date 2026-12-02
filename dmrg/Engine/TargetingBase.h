@@ -187,6 +187,13 @@ public:
 	write(const VectorSizeType&, PsimagLite::IoSelector::Out&, PsimagLite::String) const
 	    = 0;
 
+	virtual void writeRecovery(const VectorSizeType&        block,
+	                           PsimagLite::IoSelector::Out& io,
+	                           PsimagLite::String           prefix) const
+	{
+		write(block, io, prefix);
+	}
+
 	// virtuals with default implementation
 
 	virtual bool includeGroundStage() const { return true; }

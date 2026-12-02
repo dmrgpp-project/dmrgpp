@@ -179,7 +179,8 @@ public:
 			this->common().aoeNonConst().wftSome(site, 0, total);
 
 		assert(energies.size() > 0);
-		computePvectors(direction, energies[0], site); // may alter the number of tvs
+		computePvectors(
+		    direction, energies[0], site, loopNumber); // may alter the number of tvs
 
 		computeAllWeights();
 		this->common().printNormsAndWeights(gsWeightActual_, weights_);
@@ -254,6 +255,16 @@ public:
 		this->common().writeNGSTs(io, prefix, block, "Expression", pvectorTimes);
 	}
 
+	void writeRecovery(const typename PsimagLite::Vector<SizeType>::Type& block,
+	                   PsimagLite::IoSelector::Out&                       io,
+	                   PsimagLite::String                                 prefix) const override
+	{
+		this->common().write(io, block, prefix);
+		const VectorRealType pvectorTimes = pvectors_.times(this->common().aoe().tvs());
+		this->common().writeNGSTs(
+		    io, prefix, block, "Expression", pvectorTimes, pvectors_.origPvectors());
+	}
+
 	bool hasTimeEvolution(const PsimagLite::GetBraOrKet& ket) const
 	{
 		return (ket.isPvector()) ? pvectors_.hasTimeEvolution(ket.pIndex()) : false;
@@ -272,7 +283,10 @@ public:
 
 private:
 
-	void computePvectors(ProgramGlobals::DirectionEnum dir, RealType Eg, SizeType site)
+	void computePvectors(ProgramGlobals::DirectionEnum dir,
+	                     RealType                      Eg,
+	                     SizeType                      site,
+	                     SizeType                      loopNumber)
 	{
 		if (allOrigPvectorsDone()) {
 			const SizeType tvs = this->common().aoe().tvs();
@@ -302,10 +316,11 @@ private:
 		CanonicalExpressionType canonicalExpression(opSpec_);
 		SizeType                total = pvectors_.targets();
 
-		AuxForTargetingExpressionType aux(pvectors_, timeEvolve_, dir, Eg, site);
-		AlgebraType                   opEmpty(aux);
-		bool                          needsTrimming = false;
-		PsimagLite::String            allpvectors;
+		AuxForTargetingExpressionType aux(
+		    pvectors_, timeEvolve_, dir, Eg, site, loopNumber);
+		AlgebraType        opEmpty(aux);
+		bool               needsTrimming = false;
+		PsimagLite::String allpvectors;
 		for (SizeType i = 0; i < total; ++i) {
 
 			if (pvectors_(i).isDone())
