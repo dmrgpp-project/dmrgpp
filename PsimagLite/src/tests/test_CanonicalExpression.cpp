@@ -90,6 +90,19 @@ TEST_CASE("CanonicalExpression rejects unmatched braces", "[CanonicalExpression]
 	                PsimagLite::RuntimeError);
 }
 
+TEST_CASE("CanonicalExpression rejects a binary minus after a braced factor",
+          "[CanonicalExpression]")
+{
+	RecordingItemSpec::AuxiliaryType    factors;
+	RecordingItemSpec                   itemSpec;
+	CanonicalExpressionType             canonicalExpression(itemSpec);
+	RecordingItemSpec::ResultType       result;
+	const RecordingItemSpec::ResultType empty;
+
+	CHECK_THROWS_AS(canonicalExpression(result, "A+Operator{value}-B", empty, factors),
+	                PsimagLite::RuntimeError);
+}
+
 TEST_CASE("CanonicalExpression preserves ordinary factor and term splitting",
           "[CanonicalExpression]")
 {

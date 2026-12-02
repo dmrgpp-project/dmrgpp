@@ -23,70 +23,75 @@ public:
 	QuasiCanonical(String str)
 	    : str_(str)
 	{
-		const SizeType len = str_.length();
-		String         tempBuffer;
-		bool           parensOpen = false;
-		SizeType       bracesOpen = 0;
-		char           prev       = '\0';
-		for (SizeType i = 0; i < len; ++i) {
+		String   scalarBuffer;
+		bool     scalarOpen = false;
+		SizeType braceDepth = 0;
+		char     previous   = '\0';
+
+		auto appendToCurrentBuffer = [this, &scalarBuffer, &scalarOpen](char c)
+		{
+			if (scalarOpen)
+				scalarBuffer += c;
+			else
+				mainBuffer_ += c;
+		};
+
+		for (SizeType i = 0; i < str_.length(); ++i) {
 			const char c = str_[i];
 
-			if (bracesOpen > 0) {
-				mainBuffer_ += c;
+			if (braceDepth > 0) {
+				appendToCurrentBuffer(c);
 				if (c == '{')
-					++bracesOpen;
-				else if (c == '}')
-					--bracesOpen;
+					++braceDepth;
+				else if (c == '}') {
+					--braceDepth;
+					if (braceDepth == 0)
+						previous = c;
+				}
 				continue;
 			}
 
 			if (c == '{') {
-				mainBuffer_ += c;
-				++bracesOpen;
+				appendToCurrentBuffer(c);
+				++braceDepth;
 				continue;
 			}
 
 			if (c == '}')
 				throw RuntimeError("Unbalanced braces, closed\n");
 
-			if (c == '-' && i > 0) {
-				if (prev != '(' && prev != '+') {
-					throw RuntimeError("The - sign must be preceded by "
-					                   "nothing, parens, or +\n");
-				}
+			if (c == '-' && i > 0 && previous != '(' && previous != '+') {
+				throw RuntimeError("The - sign must be preceded by "
+				                   "nothing, parens, or +\n");
 			}
 
-			prev = c;
+			previous = c;
 
 			if (c == '(') {
-				if (parensOpen)
+				if (scalarOpen)
 					throw RuntimeError("Too many parens levels (one only "
 					                   "supported for now)\n");
-				parensOpen = true;
+				scalarOpen = true;
 				continue;
 			}
 
 			if (c == ')') {
-				if (!parensOpen)
+				if (!scalarOpen)
 					throw RuntimeError("Unbalanced parens, closed\n");
-				parensOpen = false;
+				scalarOpen = false;
 				mainBuffer_ += "@" + ttos(ats_.size()) + "@";
-				ats_.push_back(tempBuffer);
-				tempBuffer = "";
+				ats_.push_back(scalarBuffer);
+				scalarBuffer = "";
 				continue;
 			}
 
-			if (!parensOpen) {
-				mainBuffer_ += c;
-			} else {
-				tempBuffer += c;
-			}
+			appendToCurrentBuffer(c);
 		}
 
-		if (bracesOpen > 0)
+		if (braceDepth > 0)
 			throw RuntimeError("Unbalanced braces, open\n");
 
-		if (parensOpen)
+		if (scalarOpen)
 			throw RuntimeError("Unbalanced parens, open\n");
 
 		splitTopLevel(terms_, mainBuffer_, '+');
