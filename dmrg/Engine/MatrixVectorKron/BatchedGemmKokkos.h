@@ -182,17 +182,39 @@ public:
 	~BatchedGemmKokkos()
 	{
 #if defined(KOKKOS_ENABLE_HIP) || defined(KOKKOS_ENABLE_CUDA)
-		for (auto& shard : shards_) {
-			if (shard.stream != nullptr) {
-				shard.exec.fence("BatchedGemmKokkos::~BatchedGemmKokkos");
+		// The execution space instance wraps the stream and fences on it when it is
+		// released, so it must be released (on its own device) before the stream is destroyed.
+		for (SizeType s = 0; s < shards_.size(); ++s) {
+			auto& shard = shards_[s];
+			if (shard.stream == nullptr)
+				continue;
 #if defined(KOKKOS_ENABLE_HIP)
-				(void)hipStreamDestroy(shard.stream);
+			(void)hipSetDevice(static_cast<int>(s));
 #else
-				(void)cudaStreamDestroy(shard.stream);
+			(void)cudaSetDevice(static_cast<int>(s));
 #endif
-				shard.stream = nullptr;
-			}
+			shard.exec.fence("BatchedGemmKokkos::~BatchedGemmKokkos");
+			// Views allocated with shard.exec hold copies of it, so release them too.
+			shard.d_flatAbatch  = ScalarView();
+			shard.d_flatBbatch  = ScalarView();
+			shard.d_flatBXbatch = ScalarView();
+			shard.d_vin         = ScalarView();
+			shard.d_vout        = ScalarView();
+			shard.d_pass1       = DevArgsView();
+			shard.d_pass2       = DevArgsView();
+			shard.exec          = ExecutionSpace();
+#if defined(KOKKOS_ENABLE_HIP)
+			(void)hipStreamDestroy(shard.stream);
+#else
+			(void)cudaStreamDestroy(shard.stream);
+#endif
+			shard.stream = nullptr;
 		}
+#if defined(KOKKOS_ENABLE_HIP)
+		(void)hipSetDevice(0);
+#else
+		(void)cudaSetDevice(0);
+#endif
 #endif
 	}
 
