@@ -202,6 +202,8 @@ public:
 		ProgramGlobals::init(maxElectronsOneSpin());
 	}
 
+	const VectorQnType& qns() const { return qns_; }
+
 	// START OF VIRTUAL FUNCTIONS
 
 	virtual ~ModelBase()
@@ -677,8 +679,8 @@ for (SizeType dof = 0; dof < numberOfDofs; ++dof) {
 	}
 
 	static ModelTermType& createTerm(PsimagLite::String name,
-	                                 bool               wantsHermitian = true,
-	                                 PsimagLite::String geometryFrom   = "")
+	                                 bool               wantsHermitian,
+	                                 PsimagLite::String geometryFrom = "")
 	{
 		return modelLinks_.createTerm(name, wantsHermitian, geometryFrom);
 	}
