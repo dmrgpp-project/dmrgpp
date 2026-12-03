@@ -308,13 +308,14 @@ private:
 
 		cache.transform.truncate(cache.removedIndices);
 
-		rPrime.truncateBasis(cache.transform,
-		                     cache.eigs,
-		                     cache.removedIndices,
-		                     startEnd,
-		                     parameters_.gemmRnb,
-		                     PsimagLite::Concurrency::codeSectionParams.npthreadsLevelTwo,
-		                     parameters_.opOnSiteThreshold);
+		rPrime.truncateBasis(
+		    cache.transform,
+		    cache.eigs,
+		    cache.removedIndices,
+		    startEnd,
+		    parameters_.gemmRnb,
+		    PsimagLite::Concurrency::codeSectionParamsFor("Truncation").npthreads,
+		    parameters_.opOnSiteThreshold);
 
 		LeftRightSuperType* lrs = nullptr;
 		if (expandSys)

@@ -46,10 +46,21 @@ TEST_CASE("Concurrency resolves named code section parameters", "[Parallelizer][
 	ConcurrencyType::clearCodeSectionParamsOverrides();
 	ConcurrencyType::setOptions(PsimagLite::CodeSectionParams(1));
 
-	const auto kronDefault      = ConcurrencyType::codeSectionParamsFor("KronMatrix");
-	const auto operatorsDefault = ConcurrencyType::codeSectionParamsFor("Operators");
+	const auto kronDefault = ConcurrencyType::codeSectionParamsFor("KronMatrix");
+	const auto kronConnectionsDefault
+	    = ConcurrencyType::codeSectionParamsFor("KronConnections");
+	const auto waveFunctionTransfDefault
+	    = ConcurrencyType::codeSectionParamsFor("WaveFunctionTransf");
+	const auto truncationDefault = ConcurrencyType::codeSectionParamsFor("Truncation");
+	const auto operatorsDefault  = ConcurrencyType::codeSectionParamsFor("Operators");
 	REQUIRE(kronDefault.name == "KronMatrix");
 	REQUIRE(kronDefault.npthreads == 1);
+	REQUIRE(kronConnectionsDefault.name == "KronConnections");
+	REQUIRE(kronConnectionsDefault.npthreads == 1);
+	REQUIRE(waveFunctionTransfDefault.name == "WaveFunctionTransf");
+	REQUIRE(waveFunctionTransfDefault.npthreads == 1);
+	REQUIRE(truncationDefault.name == "Truncation");
+	REQUIRE(truncationDefault.npthreads == 1);
 	REQUIRE(operatorsDefault.name == "Operators");
 	REQUIRE(operatorsDefault.npthreads == 1);
 
@@ -60,8 +71,8 @@ TEST_CASE("Concurrency resolves named code section parameters", "[Parallelizer][
 
 #ifdef USE_PTHREADS
 	ConcurrencyType::setOptions(PsimagLite::CodeSectionParams(4));
-	ConcurrencyType::setCodeSectionParamsOverride("KronMatrix", 2);
-	REQUIRE(ConcurrencyType::codeSectionParamsFor("KronMatrix").npthreads == 2);
+	ConcurrencyType::setCodeSectionParamsOverride("KronConnections", 2);
+	REQUIRE(ConcurrencyType::codeSectionParamsFor("KronConnections").npthreads == 2);
 	REQUIRE(ConcurrencyType::codeSectionParamsFor("Operators").npthreads == 4);
 #endif
 

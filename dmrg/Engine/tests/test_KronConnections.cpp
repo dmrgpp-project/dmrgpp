@@ -64,7 +64,7 @@ struct FakeInitKron {
 	void     checks(const BlockType&, const BlockType&, SizeType, SizeType) const { }
 	double   denseFlopDiscount() const { return 1.0; }
 	SizeType gemmRnb() const { return 1; }
-	SizeType nthreads2() const { return 1; }
+	SizeType nthreadsForKronConnections() const { return 1; }
 	const FakeParameters& params() const { return params_; }
 
 	FakeParameters       params_;

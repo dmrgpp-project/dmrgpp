@@ -238,8 +238,20 @@ int main(int argc, char** argv)
 	} catch (std::exception&) { }
 
 	PsimagLite::CodeSectionParams codeSectionParams(
-	    dmrgSolverParams.nthreads, dmrgSolverParams.nthreads2, setAffinities, threadsStackSize);
+	    dmrgSolverParams.nthreads, 1, setAffinities, threadsStackSize);
 	ConcurrencyType::setOptions(codeSectionParams);
+	ConcurrencyType::clearCodeSectionParamsOverrides();
+	const auto& codeSectionNames = ConcurrencyType::codeSectionNames();
+	for (SizeType i = 0; i < codeSectionNames.size(); ++i) {
+		SizeType threads = 0;
+		try {
+			io.readline(threads, "Threads:" + codeSectionNames[i] + "=");
+		} catch (PsimagLite::RuntimeError&) {
+			continue;
+		}
+
+		ConcurrencyType::setCodeSectionParamsOverride(codeSectionNames[i], threads);
+	}
 
 	if (!atLeastOneLoopWithBit0Set(dmrgSolverParams.finiteLoop))
 		err("FATAL: At least one loop must have bit 0 set for observe to work\n");

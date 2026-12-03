@@ -84,6 +84,7 @@ DISCLOSED WOULD NOT INFRINGE PRIVATELY OWNED RIGHTS.
 #include "Utils.h"
 #include "WaveFunctionTransfLocal.h"
 #include "WaveStructCombined.h"
+#include <PsimagLite/Concurrency.h>
 #include <PsimagLite/Io/IoSelector.h>
 #include <PsimagLite/ProgressIndicator.h>
 #include <PsimagLite/Random48.h>
@@ -129,13 +130,14 @@ public:
 	template <typename SomeParametersType>
 	WaveFunctionTransfFactory(SomeParametersType& params)
 	    : isEnabled_(!(params.options.isSet("nowft")))
-	    , wftOptions_(ProgramGlobals::DirectionEnum::INFINITE,
-	                  params.options,
-	                  true,
-	                  true,
-	                  params.denseSparseThreshold,
-	                  params.gemmRnb,
-	                  params.nthreads2)
+	    , wftOptions_(
+	          ProgramGlobals::DirectionEnum::INFINITE,
+	          params.options,
+	          true,
+	          true,
+	          params.denseSparseThreshold,
+	          params.gemmRnb,
+	          PsimagLite::Concurrency::codeSectionParamsFor("WaveFunctionTransf").npthreads)
 	    , progress_("WaveFunctionTransf")
 	    , filenameIn_(params.checkpoint.filename())
 	    , filenameOut_(params.filename)

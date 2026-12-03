@@ -140,9 +140,7 @@ public:
 	    , numberOfSites_(0)
 	    , lrsStorage_(PairLeftRightSuperSizeType(nullptr, 0))
 	{
-		bool hasConcurrency
-		    = (PsimagLite::Concurrency::codeSectionParams.npthreads > 1
-		       || PsimagLite::Concurrency::codeSectionParams.npthreadsLevelTwo > 1);
+		bool hasConcurrency = (PsimagLite::Concurrency::codeSectionParams.npthreads > 1);
 		if (hasConcurrency && readOnDemand_)
 			err(std::string("ReadOnDemand does not support threading. ")
 			    + "Set Threads=1 in input, or use -S 1 in command line.\n");

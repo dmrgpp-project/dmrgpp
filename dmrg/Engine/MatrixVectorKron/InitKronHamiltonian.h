@@ -80,6 +80,7 @@ DISCLOSED WOULD NOT INFRINGE PRIVATELY OWNED RIGHTS.
 #include "InitKronBase.h"
 #include "OpsForLink.hh"
 #include "ProgramGlobals.h"
+#include <PsimagLite/Concurrency.h>
 #include <PsimagLite/Profiling.h>
 #include <PsimagLite/Vector.h>
 
@@ -150,7 +151,10 @@ public:
 
 	SizeType gemmRnb() const { return model_.params().gemmRnb; }
 
-	SizeType nthreads2() const { return model_.params().nthreads2; }
+	SizeType nthreadsForKronConnections() const
+	{
+		return PsimagLite::Concurrency::codeSectionParamsFor("KronConnections").npthreads;
+	}
 
 	// -------------------
 	// copy vin(:) to yin(:)

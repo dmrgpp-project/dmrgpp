@@ -10,6 +10,7 @@ Map<String, SizeType>::Type Concurrency::codeSectionParamsOverrides_;
 const Vector<String>::Type& Concurrency::codeSectionNames()
 {
 	static const Vector<String>::Type names = { "KronMatrix",
+		                                    "KronConnections",
 		                                    "ModelBase",
 		                                    "Operators",
 		                                    "DensityMatrixLocal",
@@ -22,7 +23,9 @@ const Vector<String>::Type& Concurrency::codeSectionNames()
 		                                    "BlockDiagWfTransform",
 		                                    "WaveFunctionTransfLocal",
 		                                    "WftAccelSvdOne",
-		                                    "WftAccelSvdTwo" };
+		                                    "WftAccelSvdTwo",
+		                                    "WaveFunctionTransf",
+		                                    "Truncation" };
 
 	return names;
 }

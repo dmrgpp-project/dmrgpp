@@ -159,7 +159,6 @@ struct ParametersDmrgSolver {
 	};
 
 	SizeType                      nthreads;
-	SizeType                      nthreads2;
 	SizeType                      sitesPerBlock;
 	SizeType                      maxMatrixRankStored;
 	SizeType                      keptStatesInfinite;
@@ -195,7 +194,6 @@ struct ParametersDmrgSolver {
 		ioSerializer.createGroup(root);
 
 		ioSerializer.write(root + "/nthreads", nthreads);
-		ioSerializer.write(root + "/nthreads2", nthreads2);
 		ioSerializer.write(root + "/sitesPerBlock", sitesPerBlock);
 		ioSerializer.write(root + "/maxMatrixRankStored", maxMatrixRankStored);
 		ioSerializer.write(root + "/keptStatesInfinite", keptStatesInfinite);
@@ -229,7 +227,6 @@ struct ParametersDmrgSolver {
 	                     bool                earlyExit     = false,
 	                     bool                isObserveCode = false)
 	    : nthreads(1)
-	    , nthreads2(1)
 	    , sitesPerBlock(1)
 	    , maxMatrixRankStored(0)
 	    , keptStatesInfinite(0)
@@ -301,13 +298,9 @@ struct ParametersDmrgSolver {
 			io.readline(nthreads, "Threads=");
 		} catch (std::exception&) { }
 
-		try {
-			io.readline(nthreads2, "ThreadsLevelTwo=");
-		} catch (std::exception&) { }
-
-		if (nthreads == 0 || nthreads2 == 0) {
+		if (nthreads == 0) {
 			PsimagLite::String s(__FILE__);
-			s += "\nFATAL: nthreads and nthreads2 cannot be zero\n";
+			s += "\nFATAL: nthreads cannot be zero\n";
 			throw PsimagLite::RuntimeError(s.c_str());
 		}
 

@@ -213,10 +213,8 @@ template <typename RealType> void DmrgRunner<RealType>::setCorrectThreading() co
 	constexpr bool setAffinities = false; // no longer supported, I mean, deleted
 
 	assert(dmrg_solver_params_);
-	PsimagLite::CodeSectionParams codeSection(dmrg_solver_params_->nthreads,
-	                                          dmrg_solver_params_->nthreads2,
-	                                          setAffinities,
-	                                          threadsStackSize);
+	PsimagLite::CodeSectionParams codeSection(
+	    dmrg_solver_params_->nthreads, 1, setAffinities, threadsStackSize);
 	ConcurrencyType::setOptions(codeSection);
 	ConcurrencyType::clearCodeSectionParamsOverrides();
 	const auto& codeSectionNames = ConcurrencyType::codeSectionNames();

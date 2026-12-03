@@ -127,7 +127,7 @@ public:
 
 		static const bool                    needsPrinting = false;
 		PsimagLite::GemmR<ComplexOrRealType> gemmR(
-		    needsPrinting, initKron_.gemmRnb(), initKron_.nthreads2());
+		    needsPrinting, initKron_.gemmRnb(), initKron_.nthreadsForKronConnections());
 
 		SizeType nC      = initKron_.connections();
 		SizeType total   = initKron_.numberOfPatches(InitKronType::OLD);
