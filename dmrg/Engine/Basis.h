@@ -290,8 +290,8 @@ public:
 		    = PsimagLite::Concurrency::codeSectionParams;
 		codeParams.npthreads
 		    = std::min(nps * npe, PsimagLite::Concurrency::codeSectionParams.npthreads);
-		PsimagLite::Parallelizer<> parallelizer2(codeParams);
-		parallelizer2.parallelFor(
+		PsimagLite::Parallelizer<> parallelier(codeParams);
+		parallelier.parallelFor(
 		    0,
 		    nps * npe,
 		    [nps,

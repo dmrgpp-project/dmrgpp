@@ -124,10 +124,9 @@ public:
 			x[ispace] += sparseRow.finalize(y);
 		};
 
-		PsimagLite::Parallelizer<> parallelizer2(
-		    PsimagLite::Concurrency::codeSectionParams);
+		PsimagLite::Parallelizer<> parallelier(PsimagLite::Concurrency::codeSectionParams);
 
-		parallelizer2.parallelFor(0, hilbert, lambda);
+		parallelier.parallelFor(0, hilbert, lambda);
 	}
 
 	bool hasNewParts(std::pair<SizeType, SizeType>&       newParts,

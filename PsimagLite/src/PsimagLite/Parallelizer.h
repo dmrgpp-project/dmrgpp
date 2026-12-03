@@ -1,5 +1,5 @@
-#ifndef PARALLELIZER2_H
-#define PARALLELIZER2_H
+#ifndef PARALLELIZER_H
+#define PARALLELIZER_H
 #include "Concurrency.h"
 #include "Vector.h"
 
@@ -15,4 +15,4 @@
 
 #endif
 
-#endif // PARALLELIZER2_H
+#endif // PARALLELIZER_H

@@ -1,5 +1,5 @@
-#ifndef PARALLELIZER2SERIAL_H
-#define PARALLELIZER2SERIAL_H
+#ifndef PARALLELIZERSERIAL_H
+#define PARALLELIZERSERIAL_H
 #include "CodeSectionParams.h"
 #include "LoadBalancerDefault.h"
 #include "Vector.h"
@@ -50,4 +50,4 @@ public:
 	String name() const { return "serial"; }
 };
 } // namespace PsimagLite
-#endif // PARALLELIZER2SERIAL_H
+#endif // PARALLELIZERSERIAL_H
