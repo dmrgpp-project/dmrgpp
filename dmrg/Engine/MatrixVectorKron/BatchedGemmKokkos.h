@@ -179,45 +179,6 @@ public:
 		setup_();
 	}
 
-	~BatchedGemmKokkos()
-	{
-#if defined(KOKKOS_ENABLE_HIP) || defined(KOKKOS_ENABLE_CUDA)
-		// The execution space instance wraps the stream and fences on it when it is
-		// released, so it must be released (on its own device) before the stream is destroyed.
-		for (SizeType s = 0; s < shards_.size(); ++s) {
-			auto& shard = shards_[s];
-			if (shard.stream == nullptr)
-				continue;
-#if defined(KOKKOS_ENABLE_HIP)
-			(void)hipSetDevice(static_cast<int>(s));
-#else
-			(void)cudaSetDevice(static_cast<int>(s));
-#endif
-			shard.exec.fence("BatchedGemmKokkos::~BatchedGemmKokkos");
-			// Views allocated with shard.exec hold copies of it, so release them too.
-			shard.d_flatAbatch  = ScalarView();
-			shard.d_flatBbatch  = ScalarView();
-			shard.d_flatBXbatch = ScalarView();
-			shard.d_vin         = ScalarView();
-			shard.d_vout        = ScalarView();
-			shard.d_pass1       = DevArgsView();
-			shard.d_pass2       = DevArgsView();
-			shard.exec          = ExecutionSpace();
-#if defined(KOKKOS_ENABLE_HIP)
-			(void)hipStreamDestroy(shard.stream);
-#else
-			(void)cudaStreamDestroy(shard.stream);
-#endif
-			shard.stream = nullptr;
-		}
-#if defined(KOKKOS_ENABLE_HIP)
-		(void)hipSetDevice(0);
-#else
-		(void)cudaSetDevice(0);
-#endif
-#endif
-	}
-
 	bool enabled() const { return initKron_.params().options.isSet("BatchedGemm"); }
 
 	void matrixVector(VectorType& vout, const VectorType& vin) const
@@ -648,7 +609,7 @@ public:
 				hipStream_t stream = nullptr;
 				if (hipStreamCreate(&stream) == hipSuccess) {
 					shards_[s].stream = stream;
-					shards_[s].exec   = ExecutionSpace(stream);
+					shards_[s].exec   = ExecutionSpace(stream, Kokkos::Impl::ManageStream::yes);
 				}
 			}
 #endif
@@ -657,7 +618,7 @@ public:
 				cudaStream_t stream = nullptr;
 				if (cudaStreamCreate(&stream) == cudaSuccess) {
 					shards_[s].stream = stream;
-					shards_[s].exec   = ExecutionSpace(stream);
+					shards_[s].exec   = ExecutionSpace(stream, Kokkos::Impl::ManageStream::yes);
 				}
 			}
 #endif
