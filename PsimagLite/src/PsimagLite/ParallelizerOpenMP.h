@@ -2,7 +2,6 @@
 #define PARALLELIZER2OPENMP_H
 #include "CodeSectionParams.h"
 #include "LoadBalancerDefault.h"
-#include "ParallelizerInvoke.h"
 #include "Vector.h"
 #include <Kokkos_Core.hpp>
 #include <omp.h>
@@ -17,22 +16,18 @@ public:
 	    : threads_(codeParams.npthreads)
 	{
 		omp_set_num_threads(codeParams.npthreads);
+		std::vector<int> weights(codeParams.npthreads);
+		std::fill(weights.begin(), weights.end(), 1);
+		execs_ = Kokkos::Experimental::partition_space(Kokkos::DefaultExecutionSpace {},
+		                                               weights);
 	}
 
 	template <typename SomeLambdaType>
 	void parallelFor(SizeType start, SizeType end, const SomeLambdaType& lambda)
 	{
-		using ExecType = Kokkos::DefaultExecutionSpace;
-		if constexpr (parallelizer2WantsExec<SomeLambdaType, ExecType>) {
-			ExecType exec;
 #pragma omp parallel for
-			for (SizeType i = start; i < end; ++i)
-				parallelizer2Invoke(lambda, i, omp_get_thread_num(), exec);
-		} else {
-#pragma omp parallel for
-			for (SizeType i = start; i < end; ++i)
-				lambda(i, omp_get_thread_num());
-		}
+		for (SizeType i = start; i < end; ++i)
+			lambda(i, omp_get_thread_num(), execs_[omp_get_thread_num()]);
 	}
 
 	// weights and balancers only matter for the pthread backend; accepted
@@ -61,7 +56,8 @@ public:
 
 private:
 
-	SizeType threads_;
+	SizeType                                   threads_;
+	std::vector<Kokkos::DefaultExecutionSpace> execs_;
 };
 } // namespace PsimagLite
 #endif // PARALLELIZER2OPENMP_H
