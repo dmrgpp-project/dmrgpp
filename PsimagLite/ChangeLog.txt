@@ -196,7 +196,7 @@ new features and interfaces
 
 * PredicateAwesome supports constants
 
-* Parallelizer replaces Parallelizer
+* Parallelizer2 replaces Parallelizer
 
 * sfinae examples started
 
