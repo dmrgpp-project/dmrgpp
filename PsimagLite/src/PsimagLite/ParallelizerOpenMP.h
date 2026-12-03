@@ -1,5 +1,5 @@
-#ifndef PARALLELIZER2OPENMP_H
-#define PARALLELIZER2OPENMP_H
+#ifndef PARALLELIZEROPENMP_H
+#define PARALLELIZEROPENMP_H
 #include "CodeSectionParams.h"
 #include "LoadBalancerDefault.h"
 #include "Vector.h"
@@ -60,4 +60,4 @@ private:
 	std::vector<Kokkos::DefaultExecutionSpace> execs_;
 };
 } // namespace PsimagLite
-#endif // PARALLELIZER2OPENMP_H
+#endif // PARALLELIZEROPENMP_H

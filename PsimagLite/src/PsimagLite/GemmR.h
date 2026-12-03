@@ -176,8 +176,8 @@ private:
 		const SizeType    tasks = nblocks_i * nblocks_j;
 		CodeSectionParams csp   = Concurrency::codeSectionParams;
 		csp.npthreads           = std::min(tasks, nthreads_);
-		Parallelizer<> parallelizer2(csp);
-		parallelizer2.parallelFor(0, tasks, lambda);
+		Parallelizer<> parallelier(csp);
+		parallelier.parallelFor(0, tasks, lambda);
 	}
 
 	bool isSmall(SizeType m, SizeType n) const

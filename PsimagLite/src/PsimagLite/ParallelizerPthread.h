@@ -1,5 +1,5 @@
-#ifndef PARALLELIZER2PTHREAD_H
-#define PARALLELIZER2PTHREAD_H
+#ifndef PARALLELIZERPTHREAD_H
+#define PARALLELIZERPTHREAD_H
 #include "CodeSectionParams.h"
 #include "LoadBalancerDefault.h"
 #include "TypeToString.h"
@@ -199,4 +199,4 @@ private:
 	std::vector<Kokkos::DefaultExecutionSpace> execs_;
 };
 } // namespace PsimagLite
-#endif // PARALLELIZER2PTHREAD_H
+#endif // PARALLELIZERPTHREAD_H
