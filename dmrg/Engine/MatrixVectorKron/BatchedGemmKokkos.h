@@ -609,7 +609,8 @@ public:
 				hipStream_t stream = nullptr;
 				if (hipStreamCreate(&stream) == hipSuccess) {
 					shards_[s].stream = stream;
-					shards_[s].exec   = ExecutionSpace(stream, Kokkos::Impl::ManageStream::yes);
+					shards_[s].exec   = ExecutionSpace(
+                                            stream, Kokkos::Impl::ManageStream::yes);
 				}
 			}
 #endif
@@ -618,7 +619,8 @@ public:
 				cudaStream_t stream = nullptr;
 				if (cudaStreamCreate(&stream) == cudaSuccess) {
 					shards_[s].stream = stream;
-					shards_[s].exec   = ExecutionSpace(stream, Kokkos::Impl::ManageStream::yes);
+					shards_[s].exec   = ExecutionSpace(
+                                            stream, Kokkos::Impl::ManageStream::yes);
 				}
 			}
 #endif
