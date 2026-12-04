@@ -1,5 +1,6 @@
 #include "CincuentaInputCheck.h"
 #include "DmftSolver.h"
+#include "ImpuritySolverExactDiag.h"
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <cmath>
@@ -63,6 +64,7 @@ TEST_CASE("DmftSolver snapshots equilibrium Matsubara data before real solve",
 	char**             argvPtr = argv;
 	PsimagLite::PsiApp app("test_DmftSolverEquilibriumInitialData", &argc, &argvPtr, 1);
 
+	Dmft::ImpuritySolverExactDiag<ComplexType> edSolver(params, app, io);
 	SolverType solver(params, initResults, app, io);
 	solver.selfConsistencyLoop();
 	const auto& handoff = solver.equilibriumInitialData();
@@ -75,6 +77,17 @@ TEST_CASE("DmftSolver snapshots equilibrium Matsubara data before real solve",
 
 	for (SizeType i = 0; i < handoff.bathParameters.size(); ++i)
 		CHECK(handoff.bathParameters[i] == Catch::Approx(solver.bathResult()[i]));
+
+	// The equilibrium snapshot is the raw ED result from the exact bath handed
+	// off to the real-frequency solve.
+	edSolver.solve(handoff.bathParameters, PsimagLite::FreqEnum::MATSUBARA, 0);
+	REQUIRE(handoff.gimpMatsubara.size() == edSolver.gimp().size());
+	for (SizeType i = 0; i < handoff.gimpMatsubara.size(); ++i) {
+		CHECK(std::real(handoff.gimpMatsubara[i])
+		      == Catch::Approx(std::real(edSolver.gimp()[i])).margin(1e-8));
+		CHECK(std::imag(handoff.gimpMatsubara[i])
+		      == Catch::Approx(std::imag(edSolver.gimp()[i])).margin(1e-8));
+	}
 
 	for (SizeType i = 0; i < handoff.matsubaraFrequencies.size(); ++i) {
 		const double      expected = (i < params.nMatsubaras)
