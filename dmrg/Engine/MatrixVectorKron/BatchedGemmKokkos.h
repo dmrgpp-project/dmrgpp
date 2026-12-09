@@ -158,14 +158,6 @@ private:
 		mutable ScalarView d_vout; // this shard's local-indexed output slice, per-call
 		DevArgsView        d_pass1; // pass-1 GEMM parameters, persistent
 		DevArgsView        d_pass2; // pass-2 GEMM parameters, persistent
-
-		// SYCL doesn't need to manually manage the lifecycle of sycl::queues
-#if defined(KOKKOS_ENABLE_CUDA)
-		cudaStream_t stream = nullptr;
-#endif
-#if defined(KOKKOS_ENABLE_HIP)
-		hipStream_t stream = nullptr;
-#endif
 	};
 
 public:
@@ -273,13 +265,13 @@ public:
 				    });
 			}
 
-			// --- Pass 2: Y[ip] += BXbatch[ip]_chunk * Abatch[ip]_chunk^T
-			// -------------- (split-k: each patch's contraction dim is divided into
-			// independent column-width-bounded slices for better GPU occupancy;
-			// see kPass2ColChunk_ comment above. Each chunk-team computes its
-			// partial (m x n) result into a small per-team scratch buffer -- NOT
-			// a global buffer sized by total chunk count -- then atomically
-			// adds it into d_vout_, so d_vout_ must be zeroed first.)
+			// --- Pass 2: Y[ip] += BXbatch[ip]_chunk * Abatch[ip]_chunk^T -------------
+			// each patch's contraction dim is divided into independent
+			// column-width-bounded slices for better GPU occupancy; see kPass2ColChunk_
+			// comment above. Each chunk-team computes its partial (m x n) result into a
+			// small per-team scratch buffer -- NOT a global buffer sized by total chunk
+			// count -- then atomically adds it into d_vout_, so d_vout_ must be zeroed
+			// first.)
 			{
 				Kokkos::deep_copy(exec, shard.d_vout, KokkosScalar(0));
 
@@ -605,23 +597,21 @@ public:
 			shards_[s].patchBegin = shardRanges[s].first;
 			shards_[s].patchEnd   = shardRanges[s].second;
 #if defined(KOKKOS_ENABLE_HIP)
-			if (numShards > 1 && hipSetDevice(static_cast<int>(s)) == hipSuccess) {
+			if (numShards > 1) {
+				hipSetDevice(static_cast<int>(s));
 				hipStream_t stream = nullptr;
-				if (hipStreamCreate(&stream) == hipSuccess) {
-					shards_[s].stream = stream;
-					shards_[s].exec   = ExecutionSpace(
-                                            stream, Kokkos::Impl::ManageStream::yes);
-				}
+				hipStreamCreate(&stream);
+				shards_[s].exec
+				    = ExecutionSpace(stream, Kokkos::Impl::ManageStream::yes);
 			}
 #endif
 #if defined(KOKKOS_ENABLE_CUDA)
-			if (numShards > 1 && cudaSetDevice(static_cast<int>(s)) == cudaSuccess) {
+			if (numShards > 1) {
+				cudaSetDevice(static_cast<int>(s));
 				cudaStream_t stream = nullptr;
-				if (cudaStreamCreate(&stream) == cudaSuccess) {
-					shards_[s].stream = stream;
-					shards_[s].exec   = ExecutionSpace(
-                                            stream, Kokkos::Impl::ManageStream::yes);
-				}
+				cudaStreamCreate(&stream);
+				shards_[s].exec
+				    = ExecutionSpace(stream, Kokkos::Impl::ManageStream::yes);
 			}
 #endif
 		}
