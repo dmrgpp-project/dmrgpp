@@ -164,7 +164,7 @@ private:
 		RealType eps = 1e-8;
 		for (SizeType i = 0; i < rows; ++i) {
 			if (std::fabs(matrix(i, 0) - t)
-			    < eps * std::max(std::fabs(matrix(i, 0)), std::fabs(t))) {
+			    <= eps * (1 + std::max(std::fabs(matrix(i, 0)), std::fabs(t)))) {
 				return matrix(i, 1);
 			}
 		}
