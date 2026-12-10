@@ -28,6 +28,17 @@ system and environment blocks and the additions made on each side are not
 separate DMRG steps; the printed partition after growth is the superblock on
 which the diagonalization and truncation are performed.
 
+`geometryallinsystem` in `SolverOptions` selects a different infinite-growth
+partition.  The environment remains one site while the system grows:
+
+```text
+1+1, 2+1, 3+1, ..., (n - 1) + 1
+```
+
+After this growth phase, finite loops use the same directional movements
+described below; the option changes only the infinite-loop breakup and the
+partition from which the first finite loop begins.
+
 DMRG++ then executes the finite loops.  A positive finite-loop length moves
 **to the left**: it expands the system and shrinks the environment while
 preserving the total number of sites:
