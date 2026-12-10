@@ -21,7 +21,7 @@ jobs:
         path: source
 
     - name: Install Dependencies
-      run: brew install boost hdf5-mpi gsl open-mpi
+      run: brew install boost hdf5 gsl
 
     - name: Configure
       run: |
