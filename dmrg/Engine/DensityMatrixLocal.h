@@ -115,6 +115,7 @@ public:
 	    : progress_("DensityMatrixLocal")
 	    , data_((p.direction == ProgramGlobals::DirectionEnum::EXPAND_SYSTEM) ? lrs.left()
 	                                                                          : lrs.right())
+	    , has_valid_data_(true)
 	    , direction_(p.direction)
 	    , debug_(p.debug)
 	{
@@ -196,15 +197,27 @@ public:
 		}
 	}
 
-	const BlockDiagonalMatrixType& operator()() override { return data_; }
+	void moveOut(BlockDiagonalMatrixType& other) override
+	{
+		other.move(data_);
+		has_valid_data_ = false;
+	}
+
+	const BlockDiagonalMatrixType& operator()() override
+	{
+		checkValidData();
+		return data_;
+	}
 
 	void diag(typename PsimagLite::Vector<RealType>::Type& eigs, char jobz) override
 	{
+		checkValidData();
 		DiagBlockDiagMatrix<BlockDiagonalMatrixType>::diagonalise(data_, eigs, jobz);
 	}
 
 	friend std::ostream& operator<<(std::ostream& os, const DensityMatrixLocal& dm)
 	{
+		dm.data_.checkValidData();
 		for (SizeType m = 0; m < dm.data_.blocks(); ++m) {
 			SizeType ne = dm.pBasis_.electrons(dm.pBasis_.partition(m));
 			os << " ne=" << ne << "\n";
@@ -232,8 +245,17 @@ private:
 		threadedDm.loopCreate(helperDm);
 	}
 
+	void checkValidData() const
+	{
+		if (has_valid_data_)
+			return; // <-- EARLY EXIT HERE!
+
+		throw std::runtime_error("DensityMatrixSvd: has no valid data!\n");
+	}
+
 	ProgressIndicatorType         progress_;
 	BlockDiagonalMatrixType       data_;
+	bool                          has_valid_data_;
 	ProgramGlobals::DirectionEnum direction_;
 	bool                          debug_;
 }; // class DensityMatrixLocal

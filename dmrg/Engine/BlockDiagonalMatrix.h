@@ -184,6 +184,15 @@ public:
 			data_[i].setToIdentity();
 	}
 
+	void move(BlockDiagonalMatrix& other)
+	{
+		isSquare_     = std::move(other.isSquare_);
+		readOnDemand_ = std::move(other.readOnDemand_);
+		offsetsRows_  = std::move(other.offsetsRows_);
+		offsetsCols_  = std::move(other.offsetsCols_);
+		data_         = std::move(other.data_);
+	}
+
 	void operator+=(const BlockDiagonalMatrix& m)
 	{
 		mustBeSquare("operator+=");
