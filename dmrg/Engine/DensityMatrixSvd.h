@@ -431,6 +431,7 @@ public:
 	    , params_(p)
 	    , allTargets_(lrs, p.direction)
 	    , data_(allTargets_.basis())
+	    , has_valid_data_(true)
 	    , persistentSvd_(data_.blocks())
 	{
 		PsimagLite::Profiling profiling("DensityMatrixSvdCtor", std::cout);
@@ -514,10 +515,21 @@ public:
 		profiling.end(msg.str());
 	}
 
-	const BlockDiagonalMatrixType& operator()() override { return data_; }
+	void moveOut(BlockDiagonalMatrixType& other) override
+	{
+		other.move(data_);
+		has_valid_data_ = false;
+	}
+
+	const BlockDiagonalMatrixType& operator()() override
+	{
+		checkValidData();
+		return data_;
+	}
 
 	void diag(VectorRealType& eigs, char jobz) override
 	{
+		checkValidData();
 		PsimagLite::Profiling profiling("DensityMatrixSvdDiag", std::cout);
 
 		using ParallelizerType = PsimagLite::Parallelizer<ParallelSvd>;
@@ -568,6 +580,7 @@ public:
 
 	friend std::ostream& operator<<(std::ostream& os, const DensityMatrixSvd& dm)
 	{
+		dm.data_.checkValidData();
 		for (SizeType m = 0; m < dm.data_.blocks(); ++m) {
 			SizeType ne = dm.pBasis_.electrons(dm.pBasis_.partition(m));
 			os << " ne=" << ne << "\n";
@@ -615,10 +628,19 @@ private:
 		}
 	}
 
+	void checkValidData() const
+	{
+		if (has_valid_data_)
+			return; // <-- EARLY EXIT HERE!
+
+		throw std::runtime_error("DensityMatrixSvd: has no valid data!\n");
+	}
+
 	const LeftRightSuperType&               lrs_;
 	const ParamsType&                       params_;
 	GroupsStructType                        allTargets_;
 	BlockDiagonalMatrixType                 data_;
+	bool                                    has_valid_data_;
 	typename ParallelSvd::PersistentSvdType persistentSvd_;
 }; // class DensityMatrixSvd
 
