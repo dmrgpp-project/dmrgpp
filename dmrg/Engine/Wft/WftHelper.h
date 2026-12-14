@@ -33,7 +33,7 @@ public:
 	void
 	wftSome(VectorVectorWithOffsetType& tvs, SizeType site, SizeType begin, SizeType end) const
 	{
-		using ParallelizerType = PsimagLite::Parallelizer<ParallelWftManyType>;
+		using ParallelizerType = PsimagLite::Parallelizer<>;
 
 		assert(end >= begin);
 		SizeType total = end - begin;
@@ -68,7 +68,11 @@ public:
 		OneSiteSpacesType   oneSiteSpaces(site, dir, model_);
 		ParallelWftManyType helper(tvs, oneSiteSpaces, index_map, wft_, lrs_);
 
-		threadedCtor.loopCreate(helper);
+		threadedCtor.parallelFor(
+		    0,
+		    helper.tasks(),
+		    [&helper](SizeType t, SizeType tid, const Kokkos::DefaultExecutionSpace&)
+		    { helper.doTask(t, tid); });
 	}
 
 	void wftOneVector(VectorWithOffsetType&       phiNew,
