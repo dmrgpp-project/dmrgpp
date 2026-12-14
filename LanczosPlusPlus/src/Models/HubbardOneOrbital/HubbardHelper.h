@@ -2,7 +2,7 @@
 #define HUBBARDHELPER_H
 #include "LanczosPlusPlus/src/Engine/LanczosGlobals.h"
 #include <PsimagLite/CrsMatrix.h>
-#include <PsimagLite/Parallelizer2.h>
+#include <PsimagLite/Parallelizer.h>
 #include <PsimagLite/SparseRow.h>
 
 namespace LanczosPlusPlus {
@@ -135,10 +135,9 @@ public:
 			x[ispace] += sparseRow.finalize(y);
 		};
 
-		PsimagLite::Parallelizer2<> parallelizer2(
-		    PsimagLite::Concurrency::codeSectionParams);
+		PsimagLite::Parallelizer<> parallelier(PsimagLite::Concurrency::codeSectionParams);
 
-		parallelizer2.parallelFor(0, hilbert, lambda);
+		parallelier.parallelFor(0, hilbert, lambda);
 	}
 
 private:

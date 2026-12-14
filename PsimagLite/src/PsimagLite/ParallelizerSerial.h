@@ -1,0 +1,53 @@
+#ifndef PARALLELIZERSERIAL_H
+#define PARALLELIZERSERIAL_H
+#include "CodeSectionParams.h"
+#include "LoadBalancerDefault.h"
+#include "Vector.h"
+#include <Kokkos_Core.hpp>
+
+namespace PsimagLite {
+
+template <typename = int> class Parallelizer {
+
+public:
+
+	Parallelizer(const CodeSectionParams& codeParams)
+	{
+		if (codeParams.npthreads != 1)
+			throw RuntimeError("Please compile with -DUSE_PTHREADS\n");
+	}
+
+	template <typename SomeLambdaType>
+	void parallelFor(SizeType start, SizeType end, const SomeLambdaType& lambda)
+	{
+		Kokkos::DefaultExecutionSpace exec;
+		for (SizeType i = start; i < end; ++i)
+			lambda(i, 0, exec);
+	}
+
+	// weights and balancers only matter for the pthread backend; accepted
+	// here so that callers compile unchanged with any backend
+	template <typename SomeLambdaType>
+	void parallelFor(SizeType              start,
+	                 SizeType              end,
+	                 const SomeLambdaType& lambda,
+	                 const LoadBalancerDefault::VectorSizeType&)
+	{
+		parallelFor(start, end, lambda);
+	}
+
+	template <typename SomeLambdaType, typename SomeLoadBalancer>
+	void parallelFor(SizeType              start,
+	                 SizeType              end,
+	                 const SomeLambdaType& lambda,
+	                 const SomeLoadBalancer&)
+	{
+		parallelFor(start, end, lambda);
+	}
+
+	SizeType numberOfThreads() const { return 1; }
+
+	String name() const { return "serial"; }
+};
+} // namespace PsimagLite
+#endif // PARALLELIZERSERIAL_H
