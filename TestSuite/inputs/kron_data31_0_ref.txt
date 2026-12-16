@@ -1,4 +1,4 @@
-## KronLogger [0.050]: KronLogger: Hello from ctor, counter_=7
+## KronLogger [0.160]: KronLogger: Hello from ctor, counter_=7
 LocalOperator
 OperatorName=sz
 OperatorSite=5
@@ -379,7 +379,7 @@ OperatorDirectColumn=69
 0
 0
 -0.5
-OperatorExpectation=sz 3.1132948598945244e-14 0
+OperatorExpectation=sz 3.1132948598945244e-14
 OperatorDirectColumn=0
 70
 0
@@ -596,7 +596,7 @@ OperatorDirectColumn=69
 0
 0
 0
-OperatorExpectation=sminus 0 0
+OperatorExpectation=sminus 0
 
 # nc, total, outPatch, inPatch, ic, applyAdjoint, performTranspose, offsetX, offsetY
 5 4 0 0 0 0 0 0 0
@@ -889,4 +889,4 @@ OperatorExpectation=sminus 0 0
 ## B: dense
 1 1
  -0.5
-## KronLogger [0.055]: KronLogger: Bye from dtor
+## KronLogger [0.180]: KronLogger: Bye from dtor
