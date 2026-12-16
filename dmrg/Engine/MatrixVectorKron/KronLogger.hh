@@ -130,9 +130,6 @@ public:
 		*fout_ << std::defaultfloat << std::setprecision(precision<ComplexOrRealType>());
 
 		*fout_ << "Vector\n";
-		const std::streamsize oldPrecision = fout_->precision();
-		if (!localOperators_.empty())
-			fout_->precision(std::numeric_limits<RealType>::max_digits10);
 		*fout_ << v;
 		for (const LocalOperatorData& localOperator : localOperators_) {
 			const ComplexOrRealType expectation = verifyLocalOperator(v, localOperator);
