@@ -127,16 +127,22 @@ public:
 		if (!fout_.has_value() || !active_)
 			return;
 
+		unsigned int oldPrecision = fout_->precision();
 		*fout_ << std::defaultfloat << std::setprecision(precision<ComplexOrRealType>());
 
 		*fout_ << "Vector\n";
 		*fout_ << v;
 		for (const LocalOperatorData& localOperator : localOperators_) {
 			const ComplexOrRealType expectation = verifyLocalOperator(v, localOperator);
-			*fout_ << "OperatorExpectation=" << localOperator.name << " "
-			       << PsimagLite::real(expectation) << " "
-			       << PsimagLite::imag(expectation) << "\n";
+			*fout_ << "OperatorExpectation=" << localOperator.name << " ";
+			if constexpr (PsimagLite::IsComplexNumber<ComplexOrRealType>::True) {
+				*fout_ << PsimagLite::real(expectation) << " "
+				       << PsimagLite::imag(expectation) << '\n';
+			} else {
+				*fout_ << expectation << '\n';
+			}
 		}
+
 		fout_->precision(oldPrecision);
 	}
 
