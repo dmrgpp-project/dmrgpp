@@ -67,6 +67,29 @@ std::size_t parseSize(const std::string& text, const std::string& description)
 	return value;
 }
 
+ComplexType parseExpectation(const std::string& text, const std::string& expectedName)
+{
+	std::istringstream input(text);
+	std::string        name;
+	double             realPart = 0;
+	double             imagPart = 0;
+	input >> name >> realPart;
+	if (!input || name != expectedName || !std::isfinite(realPart))
+		throw std::runtime_error("Invalid OperatorExpectation");
+
+	input >> std::ws;
+	if (input.peek() != std::char_traits<char>::eof()) {
+		input >> imagPart;
+		if (!input || !std::isfinite(imagPart))
+			throw std::runtime_error("Invalid OperatorExpectation");
+		input >> std::ws;
+		if (input.peek() != std::char_traits<char>::eof())
+			throw std::runtime_error("Invalid OperatorExpectation");
+	}
+
+	return ComplexType(realPart, imagPart);
+}
+
 bool columnsClose(const std::vector<ComplexType>& direct,
                   const MatrixType&               matrix,
                   std::size_t                     column,
@@ -253,19 +276,10 @@ void verify(const std::string& filename)
 	                    { return text.compare(0, 20, "OperatorExpectation=") == 0; });
 	if (line == lines.end())
 		throw std::runtime_error("OperatorExpectation is missing");
-	std::istringstream expectation(valueAfter(*line, "OperatorExpectation="));
-	std::string        expectationName;
-	double             realPart = 0;
-	double             imagPart = 0;
-	expectation >> expectationName >> realPart >> imagPart;
-	if (!expectation || expectationName != "sz" || !std::isfinite(realPart)
-	    || !std::isfinite(imagPart))
-		throw std::runtime_error("Invalid OperatorExpectation");
-	expectation >> std::ws;
-	if (expectation.peek() != std::char_traits<char>::eof())
-		throw std::runtime_error("Invalid OperatorExpectation");
+	const ComplexType expectation
+	    = parseExpectation(valueAfter(*line, "OperatorExpectation="), "sz");
 	requireClose(serializedExpectation,
-	             ComplexType(realPart, imagPart),
+	             expectation,
 	             tolerance,
 	             "Serialized and direct-apply expectations differ");
 
@@ -295,12 +309,9 @@ void verify(const std::string& filename)
 	                    { return text.compare(0, 20, "OperatorExpectation=") == 0; });
 	if (line == lines.end())
 		throw std::runtime_error("Second OperatorExpectation is missing");
-	std::istringstream secondExpectation(valueAfter(*line, "OperatorExpectation="));
-	secondExpectation >> expectationName >> realPart >> imagPart;
-	if (!secondExpectation || expectationName != "sminus" || !std::isfinite(realPart)
-	    || !std::isfinite(imagPart))
-		throw std::runtime_error("Invalid second OperatorExpectation");
-	requireClose(ComplexType(realPart, imagPart),
+	const ComplexType secondExpectation
+	    = parseExpectation(valueAfter(*line, "OperatorExpectation="), "sminus");
+	requireClose(secondExpectation,
 	             ComplexType(0, 0),
 	             tolerance,
 	             "Expected zero same-sector sminus expectation");
