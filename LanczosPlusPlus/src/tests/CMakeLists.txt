@@ -14,10 +14,9 @@ target_link_libraries(test_EngineSpectral PRIVATE Catch2::Catch2 lanczos_globals
 # Engine construction uses MPI in MPI-enabled builds. Initialize it in the
 # test main and launch the suite through mpiexec even for one rank.
 if(DMRGPP_USE_MPI)
-  add_test(
-    NAME "Engine spectral regression tests"
-    COMMAND ${MPIEXEC_EXECUTABLE} ${MPIEXEC_NUMPROC_FLAG} 1 ${MPIEXEC_PREFLAGS}
-            $<TARGET_FILE:test_EngineSpectral> ${MPIEXEC_POSTFLAGS})
+  add_test(NAME "Engine spectral regression tests"
+           COMMAND ${MPIEXEC_EXECUTABLE} ${MPIEXEC_NUMPROC_FLAG} 1 ${MPIEXEC_PREFLAGS}
+                   $<TARGET_FILE:test_EngineSpectral> ${MPIEXEC_POSTFLAGS})
   set_tests_properties("Engine spectral regression tests" PROPERTIES LABELS "MPI;EngineSpectral" PROCESSORS 1)
 else()
   catch_discover_tests(test_EngineSpectral)
