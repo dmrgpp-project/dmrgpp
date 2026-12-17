@@ -65,7 +65,7 @@ TEST_CASE("DmftSolver snapshots equilibrium Matsubara data before real solve",
 	PsimagLite::PsiApp app("test_DmftSolverEquilibriumInitialData", &argc, &argvPtr, 1);
 
 	Dmft::ImpuritySolverExactDiag<ComplexType> edSolver(params, app, io);
-	SolverType solver(params, initResults, app, io);
+	SolverType                                 solver(params, initResults, app, io);
 	solver.selfConsistencyLoop();
 	const auto& handoff = solver.equilibriumInitialData();
 
