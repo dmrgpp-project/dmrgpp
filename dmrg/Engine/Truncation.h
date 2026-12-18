@@ -272,7 +272,8 @@ private:
 
 		updateKeptStates(keptStates, truncationControl, cache.eigs);
 
-		cache.transform = dmS->operator()();
+		dmS->moveOut(cache.transform);
+
 		if (parameters_.options.isSet("nodmrgtransform")) {
 			PsimagLite::OstringStream                     msgg(std::cout.precision());
 			PsimagLite::OstringStream::OstringStreamType& msg = msgg();

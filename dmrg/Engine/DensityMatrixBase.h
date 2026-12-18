@@ -123,6 +123,8 @@ public:
 
 	virtual const BlockDiagonalMatrixType& operator()() = 0;
 
+	virtual void moveOut(BlockDiagonalMatrixType&) = 0;
+
 	virtual void diag(typename PsimagLite::Vector<RealType>::Type&, char) = 0;
 
 	virtual const typename PsimagLite::Vector<MatrixType>::Type& vts() const
