@@ -43,6 +43,11 @@ target_link_libraries(test_WftParallelismPolicy PRIVATE Catch2::Catch2WithMain p
 target_include_directories(test_WftParallelismPolicy PRIVATE ${CMAKE_SOURCE_DIR}/dmrg/Engine)
 catch_discover_tests(test_WftParallelismPolicy)
 
+add_executable(test_MatrixMarket test_MatrixMarket.cpp)
+target_link_libraries(test_MatrixMarket PRIVATE Catch2::Catch2WithMain psimaglite)
+target_include_directories(test_MatrixMarket PRIVATE ${CMAKE_SOURCE_DIR}/dmrg/Engine)
+catch_discover_tests(test_MatrixMarket)
+
 # BatchedGemm test
 add_executable(test_BatchedGemm test_BatchedGemm.cpp)
 target_link_libraries(test_BatchedGemm PRIVATE Catch2::Catch2WithMain dmrgpp_utils psimaglite)
