@@ -3,6 +3,10 @@ target_link_libraries(test_LastKrylovSlots PRIVATE Catch2::Catch2WithMain psimag
 target_include_directories(test_LastKrylovSlots PRIVATE ${CMAKE_SOURCE_DIR}/dmrg/Engine)
 catch_discover_tests(test_LastKrylovSlots)
 
+add_executable(test_LanczosIncrementalStorage test_LanczosIncrementalStorage.cpp)
+target_link_libraries(test_LanczosIncrementalStorage PRIVATE Catch2::Catch2WithMain psimaglite)
+catch_discover_tests(test_LanczosIncrementalStorage)
+
 add_executable(test_ProcOmegas test_ProcOmegas.cpp)
 target_link_libraries(test_ProcOmegas PRIVATE Catch2::Catch2WithMain psimaglite)
 target_include_directories(test_ProcOmegas PRIVATE ${CMAKE_BINARY_DIR}/dmrg ${CMAKE_SOURCE_DIR}/dmrg/Engine)

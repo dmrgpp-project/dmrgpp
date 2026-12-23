@@ -177,7 +177,7 @@ public:
 		bool     exitFlag = false;
 		SizeType j        = 0;
 		lanczosVectors_.saveInitialVector(V0);
-		lanczosVectors_.prepareMemory(matsize, max_nstep);
+		lanczosVectors_.prepareMemory(matsize, max_nstep, true);
 
 		// -- 1st step --
 		ab.b(0) = 0.0; // beta_0 = 0 always
