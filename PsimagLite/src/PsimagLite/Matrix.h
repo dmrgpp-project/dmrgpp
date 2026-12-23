@@ -296,6 +296,15 @@ public:
 		data_ = std::move(newdata);
 	}
 
+	// Column-major layout is unchanged when only the number of columns changes.
+	void resizeColumns(SizeType ncol)
+	{
+		if (nrow_ != 0 && ncol > data_.max_size() / nrow_)
+			throw RuntimeError("Matrix::resizeColumns: matrix too large\n");
+		data_.resize(nrow_ * ncol);
+		ncol_ = ncol;
+	}
+
 	Matrix<T>& operator+=(const Matrix<T>& other)
 	{
 		assert(data_.size() == ncol_ * nrow_);

@@ -115,7 +115,7 @@ public:
 		if (!canReortho) {
 			throw RuntimeError(
 			    "MatrixSolverBase: Reortho requested but cannot. Suggestion: Delete "
-			    "reortho from input or set lotaMemory=true\n");
+			    "reortho from input or select a mode that saves Lanczos vectors\n");
 		}
 
 		return true;

@@ -208,8 +208,7 @@ private:
 		    &model_, &modelHelper, A_, direction_, corner_, weights);
 
 		ParametersSolverType params(io_, "Tridiag");
-		params.lotaMemory = true;
-		params.threadId   = threadNum;
+		params.threadId = threadNum;
 
 		MyLanczosSolverType lanczosSolver(lanczosHelper, params, &V);
 

@@ -90,6 +90,13 @@ DISCLOSED WOULD NOT INFRINGE PRIVATELY OWNED RIGHTS.
 
 namespace PsimagLite {
 
+enum class LotaMemory
+{
+	PRE_ALLOCATE,
+	ALLOCATE_ON_DEMAND,
+	NO_SAVE
+};
+
 template <typename RealType_> struct ParametersForSolver {
 
 	using RealType = RealType_;
@@ -109,7 +116,7 @@ template <typename RealType_> struct ParametersForSolver {
 	    , Eg(0)
 	    , weight(0)
 	    , isign(0)
-	    , lotaMemory(false)
+	    , lotaMemory(LotaMemory::PRE_ALLOCATE)
 	{ }
 
 	template <typename IoInputType>
@@ -125,7 +132,7 @@ template <typename RealType_> struct ParametersForSolver {
 	    , Eg(0)
 	    , weight(0)
 	    , isign(0)
-	    , lotaMemory(true)
+	    , lotaMemory(LotaMemory::PRE_ALLOCATE)
 	{
 
 		rabbitHole(steps, prefix, ind, "Steps", io);
@@ -148,7 +155,18 @@ template <typename RealType_> struct ParametersForSolver {
 
 		int x = 0;
 		rabbitHole(x, prefix, ind, "NoSaveLanczosVectors", io);
-		lotaMemory = (x > 0) ? 0 : 1;
+		// The new string option overrides the legacy no-save flag when both occur.
+		String memoryMode = (x > 0) ? "NO_SAVE" : "PRE_ALLOCATE";
+		rabbitHole(memoryMode, prefix, ind, "LotaMemory", io);
+		if (memoryMode == "PRE_ALLOCATE")
+			lotaMemory = LotaMemory::PRE_ALLOCATE;
+		else if (memoryMode == "ALLOCATE_ON_DEMAND")
+			lotaMemory = LotaMemory::ALLOCATE_ON_DEMAND;
+		else if (memoryMode == "NO_SAVE")
+			lotaMemory = LotaMemory::NO_SAVE;
+		else
+			throw RuntimeError("Invalid " + prefix + "LotaMemory: " + memoryMode
+			                   + "\n");
 	}
 
 	template <typename T, typename IoInputType>
@@ -193,17 +211,17 @@ template <typename RealType_> struct ParametersForSolver {
 		hare(t, prefix, postfix, io);
 	}
 
-	SizeType steps;
-	SizeType minSteps;
-	RealType tolerance;
-	SizeType stepsForEnergyConvergence;
-	SizeType eigsForStop;
-	String   options;
-	RealType oneOverA, b;
-	RealType Eg;
-	RealType weight;
-	int      isign;
-	bool     lotaMemory;
+	SizeType   steps;
+	SizeType   minSteps;
+	RealType   tolerance;
+	SizeType   stepsForEnergyConvergence;
+	SizeType   eigsForStop;
+	String     options;
+	RealType   oneOverA, b;
+	RealType   Eg;
+	RealType   weight;
+	int        isign;
+	LotaMemory lotaMemory;
 }; // class ParametersForSolver
 } // namespace PsimagLite
 

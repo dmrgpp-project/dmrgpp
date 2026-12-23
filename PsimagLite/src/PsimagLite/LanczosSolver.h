@@ -24,7 +24,10 @@ public:
 	using PostProcType          = ContinuedFraction<RealType>;
 
 	LanczosSolver(const MatrixType& mat, const ParametersSolverType& params)
-	    : ls_(mat, params, BaseType::isReorthoEnabled(params.options, params.lotaMemory))
+	    : ls_(mat,
+	          params,
+	          BaseType::isReorthoEnabled(params.options,
+	                                     params.lotaMemory != LotaMemory::NO_SAVE))
 	{ }
 
 	void computeOneState(RealType&         energy,

@@ -126,10 +126,10 @@ public:
 	    , ysaved_(0)
 	    , data_(nullptr)
 	    , overlap_(nullptr)
+	    , incremental_(false)
 	{
 		if (!lotaMemory)
-			throw RuntimeError("LanczosVectors: support for lotaMemory=false has "
-			                   "been removed\n");
+			throw RuntimeError("LanczosVectors: NO_SAVE is not supported\n");
 
 		dealWithOverlapStorage(steps);
 	}
@@ -151,17 +151,28 @@ public:
 		if (!lotaMemory_)
 			return;
 
+		if (incremental_ && j >= data_->cols())
+			data_->resizeColumns(j + 1);
+
 		SizeType rows = data_->rows();
 		for (SizeType i = 0; i < rows; ++i)
 			data_->operator()(i, j) = y[i];
 	}
 
-	void prepareMemory(SizeType rows, SizeType steps)
+	void prepareMemory(SizeType rows, SizeType steps, bool incremental = false)
 	{
 		if (!lotaMemory_)
 			return;
 
-		dealWithStorageOfV(rows, steps);
+		incremental_ = incremental;
+		if (incremental && data_) {
+			if (data_->rows() == rows)
+				data_->resizeColumns(0);
+			else
+				data_->resize(rows, 0);
+		} else {
+			dealWithStorageOfV(rows, incremental ? 0 : steps);
+		}
 
 		if (overlap_)
 			overlap_->resize(steps, 0);
@@ -318,6 +329,7 @@ private:
 	VectorType        ysaved_;
 	DenseMatrixType*  data_;
 	VectorType*       overlap_;
+	bool              incremental_;
 }; // class LanczosVectors
 
 } // namespace PsimagLite

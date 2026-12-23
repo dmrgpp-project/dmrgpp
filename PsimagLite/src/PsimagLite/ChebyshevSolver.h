@@ -132,11 +132,12 @@ public:
 	    , params_(params)
 	    , mode_(WITH_INFO)
 	    , rng_(343311)
-	    , lanczosVectors_(
-	          mat,
-	          params.lotaMemory,
-	          params.steps,
-	          MatrixSolverBase<MatrixType>::isReorthoEnabled(params.options, params.lotaMemory))
+	    , lanczosVectors_(mat,
+	                      params.lotaMemory != LotaMemory::NO_SAVE,
+	                      params.steps,
+	                      MatrixSolverBase<MatrixType>::isReorthoEnabled(
+	                          params.options,
+	                          params.lotaMemory != LotaMemory::NO_SAVE))
 	{
 		params.steps = 400;
 		setMode(params.options);

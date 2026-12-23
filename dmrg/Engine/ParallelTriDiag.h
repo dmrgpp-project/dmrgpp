@@ -144,7 +144,6 @@ private:
 		typename LanczosSolverType::MatrixType        lanczosHelper(model_, hc, aux);
 
 		typename LanczosSolverType::ParametersSolverType params(io_, "Tridiag");
-		params.lotaMemory = true;
 
 		LanczosSolverType lanczosSolver(lanczosHelper, params);
 
