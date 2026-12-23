@@ -82,6 +82,7 @@ DISCLOSED WOULD NOT INFRINGE PRIVATELY OWNED RIGHTS.
 #include "ContinuedFraction.h"
 #include "LanczosVectors.h"
 #include "Matrix.h"
+#include "ParametersForSolver.h"
 #include "ProgressIndicator.h"
 #include "Random48.h"
 #include "TridiagonalMatrix.h"
@@ -123,7 +124,10 @@ public:
 	    , mat_(mat)
 	    , params_(params)
 	    , steps_(params.steps)
-	    , lanczosVectors_(mat_, params.lotaMemory, params.steps, isReorthoEnabled)
+	    , lanczosVectors_(mat_,
+	                      params.lotaMemory != LotaMemory::NO_SAVE,
+	                      params.steps,
+	                      isReorthoEnabled)
 	{
 		OstringStream msg(std::cout.precision());
 		msg() << "Constructing... mat.rank=" << mat_.rows();
@@ -177,7 +181,8 @@ public:
 		bool     exitFlag = false;
 		SizeType j        = 0;
 		lanczosVectors_.saveInitialVector(V0);
-		lanczosVectors_.prepareMemory(matsize, max_nstep, true);
+		lanczosVectors_.prepareMemory(
+		    matsize, max_nstep, params_.lotaMemory == LotaMemory::ALLOCATE_ON_DEMAND);
 
 		// -- 1st step --
 		ab.b(0) = 0.0; // beta_0 = 0 always

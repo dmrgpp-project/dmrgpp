@@ -42,7 +42,7 @@ int main(int argc, char** argv)
 	PsimagLite::CrsMatrix<ComplexType> msparse(m);
 
 	SolverParametersType params;
-	params.lotaMemory = true;
+	params.lotaMemory = PsimagLite::LotaMemory::PRE_ALLOCATE;
 	params.tolerance  = -1;
 	params.options    = "reortho";
 

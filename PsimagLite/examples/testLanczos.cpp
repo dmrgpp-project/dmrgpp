@@ -34,7 +34,7 @@ int main(int argc, char* argv[])
 	SolverParametersType params;
 
 	/* We store the resulting Lanczos vectors in RAM */
-	params.lotaMemory = true;
+	params.lotaMemory = PsimagLite::LotaMemory::PRE_ALLOCATE;
 
 	/* We create the solver object */
 	PsimagLite::LanczosSolver<PsimagLite::CrsMatrix<ComplexType>> lanczosSolver(msparse,

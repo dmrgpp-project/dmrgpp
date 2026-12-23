@@ -61,7 +61,7 @@ TEST_CASE("Full ArnoldiIteration of a random matrix", "[ArnoldiIteration]")
 	SolverParametersType params;
 
 	/* We store the resulting Lanczos vectors in RAM */
-	params.lotaMemory = true;
+	params.lotaMemory = PsimagLite::LotaMemory::PRE_ALLOCATE;
 	params.tolerance  = 1e-8;
 	params.steps      = 50;
 

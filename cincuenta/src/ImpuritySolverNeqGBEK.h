@@ -1481,7 +1481,7 @@ private:
 		PsimagLite::ParametersForSolver<RealType> lparams;
 		lparams.steps      = static_cast<SizeType>(std::min(dim, SizeType(200)));
 		lparams.tolerance  = 1e-12;
-		lparams.lotaMemory = true;
+		lparams.lotaMemory = PsimagLite::LotaMemory::PRE_ALLOCATE;
 
 		LanczosSolverForGSType lanczos(ham, lparams);
 

@@ -1,8 +1,13 @@
+#include "InputCheck.h"
+#include <PsimagLite/InputNg.h>
 #include <PsimagLite/LanczosCore.h>
 #include <PsimagLite/ParametersForSolver.h>
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <cmath>
+#include <map>
+#include <stdexcept>
+#include <string>
 #include <vector>
 
 namespace {
@@ -29,6 +34,17 @@ struct DiagonalMatrix {
 };
 
 using Storage = PsimagLite::LanczosVectors<TestMatrix, Vector>;
+
+struct Input {
+	std::map<std::string, std::string> strings;
+	std::map<std::string, int>         integers;
+	void readline(std::string& value, const std::string& key) { value = strings.at(key); }
+	void readline(int& value, const std::string& key) { value = integers.at(key); }
+	template <typename T> void readline(T&, const std::string&)
+	{
+		throw std::out_of_range("missing");
+	}
+};
 }
 
 TEST_CASE("Lanczos storage starts empty and preserves saved columns", "[LanczosIncrementalStorage]")
@@ -114,7 +130,7 @@ TEST_CASE("Lanczos decomposition returns the vectors actually used", "[LanczosIn
 	PsimagLite::ParametersForSolver<double> params;
 	params.steps      = 8;
 	params.minSteps   = 0;
-	params.lotaMemory = true;
+	params.lotaMemory = PsimagLite::LotaMemory::ALLOCATE_ON_DEMAND;
 	for (bool early : { true, false }) {
 		params.tolerance = early ? 100.0 : -1.0;
 		PsimagLite::LanczosCore<decltype(params), DiagonalMatrix, Vector> core(
@@ -134,4 +150,83 @@ TEST_CASE("Lanczos decomposition returns the vectors actually used", "[LanczosIn
 			CHECK(norm == Catch::Approx(1).margin(1e-10));
 		}
 	}
+}
+
+TEST_CASE("Lanczos memory mode is parsed from the prefixed input", "[LanczosMemoryMode]")
+{
+	using Mode = PsimagLite::LotaMemory;
+	Input                                   input;
+	PsimagLite::ParametersForSolver<double> defaults(input, "Lanczos");
+	CHECK(defaults.lotaMemory == Mode::PRE_ALLOCATE);
+	input.strings["LanczosLotaMemory="] = "ALLOCATE_ON_DEMAND";
+	PsimagLite::ParametersForSolver<double> onDemand(input, "Lanczos");
+	CHECK(onDemand.lotaMemory == Mode::ALLOCATE_ON_DEMAND);
+	input.strings["LanczosLotaMemory="] = "PRE_ALLOCATE";
+	PsimagLite::ParametersForSolver<double> preallocate(input, "Lanczos");
+	CHECK(preallocate.lotaMemory == Mode::PRE_ALLOCATE);
+	input.strings["LanczosLotaMemory="] = "NO_SAVE";
+	PsimagLite::ParametersForSolver<double> noSave(input, "Lanczos");
+	CHECK(noSave.lotaMemory == Mode::NO_SAVE);
+	input.strings["LanczosLotaMemory="] = "bad";
+	CHECK_THROWS(PsimagLite::ParametersForSolver<double>(input, "Lanczos"));
+	input.strings["LanczosLotaMemory="] = "";
+	CHECK_THROWS(PsimagLite::ParametersForSolver<double>(input, "Lanczos"));
+	input.strings.clear();
+	input.integers["LanczosNoSaveLanczosVectors="] = 1;
+	PsimagLite::ParametersForSolver<double> legacy(input, "Lanczos");
+	CHECK(legacy.lotaMemory == Mode::NO_SAVE);
+	input.strings["Lanczos2LotaMemory="] = "ALLOCATE_ON_DEMAND";
+	PsimagLite::ParametersForSolver<double> indexed(input, "Lanczos", 3);
+	CHECK(indexed.lotaMemory == Mode::ALLOCATE_ON_DEMAND);
+}
+
+TEST_CASE("Lanczos memory mode uses the real input parsers", "[LanczosMemoryMode]")
+{
+	using Io = PsimagLite::InputNg<Dmrg::InputCheck>;
+	Dmrg::InputCheck check;
+	for (const std::string& text :
+	     { std::string("LanczosLotaMemory=ALLOCATE_ON_DEMAND\n"),
+	       std::string("##Ainur1.0\nstring LanczosLotaMemory=\"ALLOCATE_ON_DEMAND\";\n") }) {
+		Io::Writeable                           writeable(check, text);
+		Io::Readable                            readable(writeable);
+		PsimagLite::ParametersForSolver<double> params(readable, "Lanczos");
+		CHECK(params.lotaMemory == PsimagLite::LotaMemory::ALLOCATE_ON_DEMAND);
+	}
+}
+
+TEST_CASE("Lanczos memory modes preserve the decomposition", "[LanczosMemoryMode]")
+{
+	using Mode = PsimagLite::LotaMemory;
+	DiagonalMatrix                          matrix;
+	PsimagLite::ParametersForSolver<double> params;
+	params.steps     = 8;
+	params.minSteps  = 0;
+	params.tolerance = 100;
+	PsimagLite::TridiagonalMatrix<double> reference;
+	PsimagLite::Matrix<double>            original;
+	for (Mode mode : { Mode::PRE_ALLOCATE, Mode::ALLOCATE_ON_DEMAND }) {
+		params.lotaMemory = mode;
+		PsimagLite::LanczosCore<decltype(params), DiagonalMatrix, Vector> core(
+		    matrix, params, false);
+		PsimagLite::TridiagonalMatrix<double> ab;
+		core.decomposition(Vector(8, 1.0), ab, 1);
+		PsimagLite::Matrix<double> basis;
+		core.lanczosVectorsSwap(basis);
+		if (mode == Mode::PRE_ALLOCATE) {
+			reference = ab;
+			original.swap(basis);
+			continue;
+		}
+		REQUIRE(ab.size() == reference.size());
+		REQUIRE(basis.cols() == original.cols());
+		for (size_t j = 0; j < basis.cols(); ++j) {
+			CHECK(ab.a(j) == Catch::Approx(reference.a(j)));
+			CHECK(ab.b(j) == Catch::Approx(reference.b(j)));
+			for (size_t i = 0; i < basis.rows(); ++i)
+				CHECK(basis(i, j) == Catch::Approx(original(i, j)));
+		}
+	}
+	params.lotaMemory = Mode::NO_SAVE;
+	CHECK_THROWS((PsimagLite::LanczosCore<decltype(params), DiagonalMatrix, Vector>(
+	    matrix, params, false)));
 }

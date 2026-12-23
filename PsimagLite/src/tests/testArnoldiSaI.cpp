@@ -111,7 +111,7 @@ TEST_CASE("Full Arnoldi shift-and-invert of a random matrix", "[ArnoldiSaI]")
 	SolverParametersType params;
 
 	/* We store the resulting Lanczos vectors in RAM */
-	params.lotaMemory = true;
+	params.lotaMemory = PsimagLite::LotaMemory::PRE_ALLOCATE;
 	params.tolerance  = 1e-8;
 	params.steps      = 50;
 

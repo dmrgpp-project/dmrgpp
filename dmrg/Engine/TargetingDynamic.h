@@ -289,8 +289,7 @@ private:
 		                                                 BaseType::model().superOpHelper(),
 		                                                 BaseType::model().ioIn());
 		typename LanczosSolverType::MatrixType        h(BaseType::model(), hc, aux);
-		paramsForSolver_.lotaMemory = true;
-		LanczosSolverType lanczosSolver(h, paramsForSolver_);
+		LanczosSolverType                             lanczosSolver(h, paramsForSolver_);
 
 		lanczosSolver.decomposition(sv, ab_);
 

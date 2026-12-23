@@ -119,7 +119,8 @@ int main(int argc, char* argv[])
 
 	// sparse solver setup
 	PsimagLite::ParametersForSolver<RealType> params;
-	params.lotaMemory = lotaMemory;
+	params.lotaMemory
+	    = lotaMemory ? PsimagLite::LotaMemory::PRE_ALLOCATE : PsimagLite::LotaMemory::NO_SAVE;
 	LanczosSolverType lanczosSolver(sparse, params);
 
 	// diagonalize matrix

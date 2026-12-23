@@ -129,8 +129,7 @@ public:
 	    , incremental_(false)
 	{
 		if (!lotaMemory)
-			throw RuntimeError("LanczosVectors: support for lotaMemory=false has "
-			                   "been removed\n");
+			throw RuntimeError("LanczosVectors: NO_SAVE is not supported\n");
 
 		dealWithOverlapStorage(steps);
 	}

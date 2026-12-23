@@ -204,6 +204,9 @@ public:
 		knownLabels_.push_back("TruncationTolerance");
 		knownLabels_.push_back("GeometryMaxConnections");
 		knownLabels_.push_back("LanczosNoSaveLanczosVectors");
+		knownLabels_.push_back("LanczosLotaMemory");
+		knownLabels_.push_back("TridiagLotaMemory");
+		knownLabels_.push_back("DynamicDmrgLotaMemory");
 		knownLabels_.push_back("DenseSparseThreshold");
 		knownLabels_.push_back("TridiagonalEps");
 		knownLabels_.push_back("HoneycombLy");
