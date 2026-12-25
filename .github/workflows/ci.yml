@@ -38,7 +38,7 @@ jobs:
         path: source
 
     - name: Set up Spack
-      uses: spack/setup-spack@16b756799ede8b28951287f89bcd3fdb32ec1ca3 # v3.0.0
+      uses: spack/setup-spack@e05bc5fa064a33c18d30e76b797adbb8e112baa0 # v4.0.0
       with:
         spack_ref: 3e19345b6e12f5ff1b874f4059622fc6a1fd804a # v1.2.2
         packages_ref: 91cfb5b973c311f742cd31061fe224d40f1fd830 # v2026.10

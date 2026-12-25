@@ -24,7 +24,7 @@ jobs:
         path: source
 
     - name: Set up Spack
-      uses: spack/setup-spack@16b756799ede8b28951287f89bcd3fdb32ec1ca3 # v3.0.0
+      uses: spack/setup-spack@e05bc5fa064a33c18d30e76b797adbb8e112baa0 # v4.0.0
       with:
         spack_ref: develop # Spack version (examples: develop, releases/v0.23)
         buildcache: true   # Configure oci://ghcr.io/spack/github-actions-buildcache
